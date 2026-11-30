@@ -167,7 +167,7 @@ miniz_oxide = "0.9"
 # reqwest client that decodes them with reqwest-streams. No TLS stack, as the example talks to a
 # loopback port.
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
-axum-streams = { version = "0.30", features = ["json"] }
+axum-streams = { version = "0.31", features = ["json"] }
 reqwest-streams = { version = "0.20", features = ["json"] }
 reqwest = { version = "0.13.2", default-features = false, features = ["stream"] }
 
