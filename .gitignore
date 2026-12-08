@@ -7,3 +7,4 @@ Cargo.lock
 *.swp
 proptest-regressions/
 docs/output/
+.zed/
