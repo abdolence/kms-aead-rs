@@ -1,5 +1,21 @@
 # Migration guide
 
+## Unreleased
+
+The `hashicorp-vault-transit-kms-encryption-tls-ring` feature is deprecated and will be removed in
+a future release. rustls, the TLS library of the Vault provider, deprecates its ring crypto
+provider because the provider has no post-quantum key exchange (a TLS key exchange that stays
+secure against an attacker with a quantum computer), and drops it in rustls 0.24. The feature
+works until then.
+
+In short:
+
+- Replace `hashicorp-vault-transit-kms-encryption-tls-ring` with
+  `hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs` in the `Cargo.toml` dependency, or use
+  `hashicorp-vault-transit-kms-encryption`, which enables it together with `-tls-roots`. Cargo
+  shows no warning for a deprecated feature of a dependency, so the build stays silent. The `ring`
+  crypto backend feature is not affected.
+
 ## 0.34
 
 v0.34.0 prepares the public API of both crates for 1.0. It removes the `legacy-formats` feature,
