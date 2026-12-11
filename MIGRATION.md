@@ -1,6 +1,6 @@
 # Migration guide
 
-## Unreleased
+## 0.35
 
 The `hashicorp-vault-transit-kms-encryption-tls-ring` feature is removed, so that aws-lc-rs is the
 only TLS crypto provider of the Vault Transit provider. rustls, the TLS library of the provider,
