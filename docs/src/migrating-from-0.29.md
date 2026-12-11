@@ -40,7 +40,8 @@ Eight changes break a build against 0.29:
 | `vault-transit-kms-encryption` | `hashicorp-vault-transit-kms-encryption` |
 | `vault-transit-kms-encryption-base` | `hashicorp-vault-transit-kms-encryption-base` |
 | `vault-transit-kms-encryption-tls-roots`, `-tls-webpki` | `hashicorp-vault-transit-kms-encryption-tls-roots`, `-tls-webpki` |
-| `vault-transit-kms-encryption-tls-aws-lc-rs`, `-tls-ring` | `hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs`, `-tls-ring` |
+| `vault-transit-kms-encryption-tls-aws-lc-rs` | `hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs` |
+| `vault-transit-kms-encryption-tls-ring` | `hashicorp-vault-transit-kms-encryption-tls-ring`, removed in a later release: use `-tls-aws-lc-rs` |
 
 In 0.30 the provider features do not turn on ring. A 0.29 build that relied on it fails with
 "kms-aead needs a crypto backend for its KMS providers", so add a backend feature. `aws-lc` adds

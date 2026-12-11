@@ -207,19 +207,10 @@ compile_error!(
 
 #[cfg(all(
     feature = "hashicorp-vault-transit-kms-encryption-base",
-    not(feature = "hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs"),
-    not(feature = "hashicorp-vault-transit-kms-encryption-tls-ring")
+    not(feature = "hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs")
 ))]
 compile_error!(
-    "You must enable either \"hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs\" or \"hashicorp-vault-transit-kms-encryption-tls-ring\" when using HashiCorp Vault Transit features"
-);
-
-#[cfg(all(
-    feature = "hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs",
-    feature = "hashicorp-vault-transit-kms-encryption-tls-ring"
-))]
-compile_error!(
-    "You cannot enable both \"hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs\" (enabled by \"hashicorp-vault-transit-kms-encryption\") and \"hashicorp-vault-transit-kms-encryption-tls-ring\" at the same time"
+    "You must enable \"hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs\" when using HashiCorp Vault Transit features"
 );
 
 #[cfg(all(

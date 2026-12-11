@@ -20,11 +20,10 @@ The crate has no default features.
 | `azure-kms-encryption-tls-no-provider` | Azure with rustls and the crypto provider the application installs, see the notes below |
 | `azure-kms-encryption-native-tls` | Azure with the platform TLS library |
 | `hashicorp-vault-transit-kms-encryption` | HashiCorp Vault Transit, with the system root certificates and the aws-lc-rs crypto provider |
-| `hashicorp-vault-transit-kms-encryption-base` | Vault Transit without a root store or crypto provider, to combine with one of each below |
+| `hashicorp-vault-transit-kms-encryption-base` | Vault Transit without a root store or crypto provider, to combine with one root store and `-tls-aws-lc-rs` below |
 | `hashicorp-vault-transit-kms-encryption-tls-roots` | Vault Transit with the system root certificates |
 | `hashicorp-vault-transit-kms-encryption-tls-webpki` | Vault Transit with the bundled WebPKI roots |
 | `hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs` | Vault Transit with the aws-lc-rs crypto provider |
-| `hashicorp-vault-transit-kms-encryption-tls-ring` | Vault Transit with the ring crypto provider. Deprecated, see [Deprecated features](#deprecated-features) |
 | `ring` | the ring backend, see [Crypto backends](./crypto-backends.md) |
 | `aws-lc` | the aws-lc-rs backend |
 | `aws-lc-fips` | the aws-lc-rs backend on the AWS-LC FIPS module. Needs CMake and Go to build |
@@ -72,10 +71,10 @@ The crate refuses some feature combinations at compile time with `compile_error!
 
 - a provider feature without a backend feature fails: enable `ring`, `aws-lc`, `aws-lc-fips` or
   `rustcrypto` beside it;
-- HashiCorp Vault Transit needs exactly one of `-tls-roots` and `-tls-webpki`, and exactly one
-  of `-tls-aws-lc-rs` and `-tls-ring`. `hashicorp-vault-transit-kms-encryption` already enables
-  `-tls-roots` and `-tls-aws-lc-rs`, so combine the other variants with
-  `hashicorp-vault-transit-kms-encryption-base` instead;
+- HashiCorp Vault Transit needs exactly one of `-tls-roots` and `-tls-webpki`, and
+  `-tls-aws-lc-rs`. `hashicorp-vault-transit-kms-encryption` already enables `-tls-roots` and
+  `-tls-aws-lc-rs`, so combine `-tls-webpki` with
+  `hashicorp-vault-transit-kms-encryption-base` and `-tls-aws-lc-rs` instead;
 - Azure needs exactly one of `azure-kms-encryption-tls-aws-lc-rs` (or `azure-kms-encryption`),
   `azure-kms-encryption-tls-no-provider` and `azure-kms-encryption-native-tls`.
 
@@ -84,21 +83,6 @@ alone, the aws-lc-rs build fails. Use `aws-lc` or `aws-lc-fips`.
 
 A build without any backend feature compiles, and `LocalKmsProvider` is in it, but nothing that
 encrypts can be constructed, since no type implements `AeadBackend`.
-
-### Deprecated features
-
-`hashicorp-vault-transit-kms-encryption-tls-ring` is deprecated and will be removed in a future
-release. rustls, the TLS library of the Vault provider, deprecates its ring crypto provider because
-the provider has no post-quantum key exchange (a TLS key exchange that stays secure against an
-attacker with a quantum computer), and drops it in rustls 0.24. The feature works until then.
-
-Use `hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs` instead, or
-`hashicorp-vault-transit-kms-encryption`, which enables it together with `-tls-roots`. The `ring`
-crypto backend feature is not affected, since it selects the library's own AEAD implementation and
-not the TLS provider.
-
-Cargo has no way to mark a feature as deprecated, and it shows no warning for a dependency's
-features, so a build that enables the feature stays silent.
 
 ## kms-aead-keyring
 

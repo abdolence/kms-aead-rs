@@ -8,13 +8,12 @@ on:
   schedule:
     - cron: '5 4 * * 6'
 jobs:
-  # The provider rows: two Vault Transit rows that between them build each TLS root store and each
-  # crypto provider, the two choices being independent, and one row per TLS stack the Azure
-  # provider builds with. gcloud-sdk's TLS features select reqwest's TLS stack
-  # too: `gcp-kms-encryption` turns on native-tls and `gcloud-sdk/tls-webpki-roots` turns on
-  # rustls with aws-lc-rs, so each Azure row picks the GCP features that leave the Azure choice in
-  # effect. The provider builds already compile aws-lc-rs for TLS, so they run on the aws-lc
-  # backend and must not pull in ring; the ring Vault row is the exception its name states, and
+  # The provider rows: two Vault Transit rows that between them build each TLS root store, and one
+  # row per TLS stack the Azure provider builds with. gcloud-sdk's TLS features select reqwest's
+  # TLS stack too: `gcp-kms-encryption` turns on native-tls and `gcloud-sdk/tls-webpki-roots` turns
+  # on rustls with aws-lc-rs, so each Azure row picks the GCP features that leave the Azure choice
+  # in effect. The provider builds already compile aws-lc-rs for TLS, so they run on the aws-lc
+  # backend and must not pull in ring; the WebPKI Vault row is the exception its name states, and
   # the Azure no-provider row runs on rustcrypto, so that a provider build without ring or aws-lc
   # as its AEAD backend is covered. aws-sdk-kms still brings aws-lc-rs into that row.
   #
@@ -38,8 +37,8 @@ jobs:
           - name: vault roots, aws-lc-rs TLS on aws-lc, opentelemetry
             features: gcp-kms-encryption,aws-kms-encryption,aws-lc,hashicorp-vault-transit-kms-encryption-tls-roots,hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs,opentelemetry
             absent: ring opentelemetry_sdk
-          - name: vault webpki, ring TLS on ring
-            features: gcp-kms-encryption,aws-kms-encryption,ring,hashicorp-vault-transit-kms-encryption-tls-webpki,hashicorp-vault-transit-kms-encryption-tls-ring
+          - name: vault webpki, aws-lc-rs TLS on ring
+            features: gcp-kms-encryption,aws-kms-encryption,ring,hashicorp-vault-transit-kms-encryption-tls-webpki,hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs
           - name: azure native-tls on aws-lc, opentelemetry
             features: gcp-kms-encryption,aws-kms-encryption,aws-lc,azure-kms-encryption-native-tls,opentelemetry
             absent: ring opentelemetry_sdk
