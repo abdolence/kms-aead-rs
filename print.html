@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-18ea7471.js";
+            window.path_to_searchindex_js = "searchindex-c8f10277.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -7438,8 +7438,8 @@ codes, with a <code>SignatureError</code> where the encryption provider returns 
 layout fails with <code>AZURE_ENCRYPTED_DEK_FORMAT</code>, before any request.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="hashicorp-vault-transit"><a class="header" href="#hashicorp-vault-transit">HashiCorp Vault Transit</a></h1>
-<p>Feature <code>hashicorp-vault-transit-kms-encryption</code>, or one root store and one crypto provider
-variant, see <a href="#cargo-features">Cargo features</a>.</p>
+<p>Feature <code>hashicorp-vault-transit-kms-encryption</code>, or one root store variant and
+<code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code>, see <a href="#cargo-features">Cargo features</a>.</p>
 <p>The provider encrypts DEKs with a key of the Vault Transit secrets engine. <code>HcVaultTransitKeyRef</code>
 names the key, and the mount is <code>transit</code> unless set with <code>with_mount</code>.</p>
 <p>This page specifies <code>HcVaultTransitProvider</code>. To compare it with the other KMS providers, read
@@ -9996,11 +9996,10 @@ keyring store and optional modes; the choice of a provider and a backend is in
 <tr><td><code>azure-kms-encryption-tls-no-provider</code></td><td>Azure with rustls and the crypto provider the application installs, see the notes below</td></tr>
 <tr><td><code>azure-kms-encryption-native-tls</code></td><td>Azure with the platform TLS library</td></tr>
 <tr><td><code>hashicorp-vault-transit-kms-encryption</code></td><td>HashiCorp Vault Transit, with the system root certificates and the aws-lc-rs crypto provider</td></tr>
-<tr><td><code>hashicorp-vault-transit-kms-encryption-base</code></td><td>Vault Transit without a root store or crypto provider, to combine with one of each below</td></tr>
+<tr><td><code>hashicorp-vault-transit-kms-encryption-base</code></td><td>Vault Transit without a root store or crypto provider, to combine with one root store and <code>-tls-aws-lc-rs</code> below</td></tr>
 <tr><td><code>hashicorp-vault-transit-kms-encryption-tls-roots</code></td><td>Vault Transit with the system root certificates</td></tr>
 <tr><td><code>hashicorp-vault-transit-kms-encryption-tls-webpki</code></td><td>Vault Transit with the bundled WebPKI roots</td></tr>
 <tr><td><code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code></td><td>Vault Transit with the aws-lc-rs crypto provider</td></tr>
-<tr><td><code>hashicorp-vault-transit-kms-encryption-tls-ring</code></td><td>Vault Transit with the ring crypto provider. Deprecated, see <a href="#deprecated-features">Deprecated features</a></td></tr>
 <tr><td><code>ring</code></td><td>the ring backend, see <a href="#crypto-backends-1">Crypto backends</a></td></tr>
 <tr><td><code>aws-lc</code></td><td>the aws-lc-rs backend</td></tr>
 <tr><td><code>aws-lc-fips</code></td><td>the aws-lc-rs backend on the AWS-LC FIPS module. Needs CMake and Go to build</td></tr>
@@ -10048,10 +10047,10 @@ build, as are <code>JsonEncoded&lt;T&gt;</code> and the serde implementations of
 <ul>
 <li>a provider feature without a backend feature fails: enable <code>ring</code>, <code>aws-lc</code>, <code>aws-lc-fips</code> or
 <code>rustcrypto</code> beside it;</li>
-<li>HashiCorp Vault Transit needs exactly one of <code>-tls-roots</code> and <code>-tls-webpki</code>, and exactly one
-of <code>-tls-aws-lc-rs</code> and <code>-tls-ring</code>. <code>hashicorp-vault-transit-kms-encryption</code> already enables
-<code>-tls-roots</code> and <code>-tls-aws-lc-rs</code>, so combine the other variants with
-<code>hashicorp-vault-transit-kms-encryption-base</code> instead;</li>
+<li>HashiCorp Vault Transit needs exactly one of <code>-tls-roots</code> and <code>-tls-webpki</code>, and
+<code>-tls-aws-lc-rs</code>. <code>hashicorp-vault-transit-kms-encryption</code> already enables <code>-tls-roots</code> and
+<code>-tls-aws-lc-rs</code>, so combine <code>-tls-webpki</code> with
+<code>hashicorp-vault-transit-kms-encryption-base</code> and <code>-tls-aws-lc-rs</code> instead;</li>
 <li>Azure needs exactly one of <code>azure-kms-encryption-tls-aws-lc-rs</code> (or <code>azure-kms-encryption</code>),
 <code>azure-kms-encryption-tls-no-provider</code> and <code>azure-kms-encryption-native-tls</code>.</li>
 </ul>
@@ -10059,17 +10058,6 @@ of <code>-tls-aws-lc-rs</code> and <code>-tls-ring</code>. <code>hashicorp-vault
 alone, the aws-lc-rs build fails. Use <code>aws-lc</code> or <code>aws-lc-fips</code>.</p>
 <p>A build without any backend feature compiles, and <code>LocalKmsProvider</code> is in it, but nothing that
 encrypts can be constructed, since no type implements <code>AeadBackend</code>.</p>
-<h3 id="deprecated-features"><a class="header" href="#deprecated-features">Deprecated features</a></h3>
-<p><code>hashicorp-vault-transit-kms-encryption-tls-ring</code> is deprecated and will be removed in a future
-release. rustls, the TLS library of the Vault provider, deprecates its ring crypto provider because
-the provider has no post-quantum key exchange (a TLS key exchange that stays secure against an
-attacker with a quantum computer), and drops it in rustls 0.24. The feature works until then.</p>
-<p>Use <code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code> instead, or
-<code>hashicorp-vault-transit-kms-encryption</code>, which enables it together with <code>-tls-roots</code>. The <code>ring</code>
-crypto backend feature is not affected, since it selects the library’s own AEAD implementation and
-not the TLS provider.</p>
-<p>Cargo has no way to mark a feature as deprecated, and it shows no warning for a dependency’s
-features, so a build that enables the feature stays silent.</p>
 <h2 id="kms-aead-keyring"><a class="header" href="#kms-aead-keyring">kms-aead-keyring</a></h2>
 <p>The crate has no default features.</p>
 <div class="table-wrapper">
@@ -12298,7 +12286,8 @@ application newtype, where the tables below name <code>SecretValue</code>, see
 <tr><td><code>vault-transit-kms-encryption</code></td><td><code>hashicorp-vault-transit-kms-encryption</code></td></tr>
 <tr><td><code>vault-transit-kms-encryption-base</code></td><td><code>hashicorp-vault-transit-kms-encryption-base</code></td></tr>
 <tr><td><code>vault-transit-kms-encryption-tls-roots</code>, <code>-tls-webpki</code></td><td><code>hashicorp-vault-transit-kms-encryption-tls-roots</code>, <code>-tls-webpki</code></td></tr>
-<tr><td><code>vault-transit-kms-encryption-tls-aws-lc-rs</code>, <code>-tls-ring</code></td><td><code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code>, <code>-tls-ring</code></td></tr>
+<tr><td><code>vault-transit-kms-encryption-tls-aws-lc-rs</code></td><td><code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code></td></tr>
+<tr><td><code>vault-transit-kms-encryption-tls-ring</code></td><td><code>hashicorp-vault-transit-kms-encryption-tls-ring</code>, removed in a later release: use <code>-tls-aws-lc-rs</code></td></tr>
 </tbody>
 </table>
 </div>
