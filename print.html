@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-2390c174.js";
+            window.path_to_searchindex_js = "searchindex-18ea7471.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -10000,7 +10000,7 @@ keyring store and optional modes; the choice of a provider and a backend is in
 <tr><td><code>hashicorp-vault-transit-kms-encryption-tls-roots</code></td><td>Vault Transit with the system root certificates</td></tr>
 <tr><td><code>hashicorp-vault-transit-kms-encryption-tls-webpki</code></td><td>Vault Transit with the bundled WebPKI roots</td></tr>
 <tr><td><code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code></td><td>Vault Transit with the aws-lc-rs crypto provider</td></tr>
-<tr><td><code>hashicorp-vault-transit-kms-encryption-tls-ring</code></td><td>Vault Transit with the ring crypto provider</td></tr>
+<tr><td><code>hashicorp-vault-transit-kms-encryption-tls-ring</code></td><td>Vault Transit with the ring crypto provider. Deprecated, see <a href="#deprecated-features">Deprecated features</a></td></tr>
 <tr><td><code>ring</code></td><td>the ring backend, see <a href="#crypto-backends-1">Crypto backends</a></td></tr>
 <tr><td><code>aws-lc</code></td><td>the aws-lc-rs backend</td></tr>
 <tr><td><code>aws-lc-fips</code></td><td>the aws-lc-rs backend on the AWS-LC FIPS module. Needs CMake and Go to build</td></tr>
@@ -10059,6 +10059,17 @@ of <code>-tls-aws-lc-rs</code> and <code>-tls-ring</code>. <code>hashicorp-vault
 alone, the aws-lc-rs build fails. Use <code>aws-lc</code> or <code>aws-lc-fips</code>.</p>
 <p>A build without any backend feature compiles, and <code>LocalKmsProvider</code> is in it, but nothing that
 encrypts can be constructed, since no type implements <code>AeadBackend</code>.</p>
+<h3 id="deprecated-features"><a class="header" href="#deprecated-features">Deprecated features</a></h3>
+<p><code>hashicorp-vault-transit-kms-encryption-tls-ring</code> is deprecated and will be removed in a future
+release. rustls, the TLS library of the Vault provider, deprecates its ring crypto provider because
+the provider has no post-quantum key exchange (a TLS key exchange that stays secure against an
+attacker with a quantum computer), and drops it in rustls 0.24. The feature works until then.</p>
+<p>Use <code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code> instead, or
+<code>hashicorp-vault-transit-kms-encryption</code>, which enables it together with <code>-tls-roots</code>. The <code>ring</code>
+crypto backend feature is not affected, since it selects the library’s own AEAD implementation and
+not the TLS provider.</p>
+<p>Cargo has no way to mark a feature as deprecated, and it shows no warning for a dependency’s
+features, so a build that enables the feature stays silent.</p>
 <h2 id="kms-aead-keyring"><a class="header" href="#kms-aead-keyring">kms-aead-keyring</a></h2>
 <p>The crate has no default features.</p>
 <div class="table-wrapper">
