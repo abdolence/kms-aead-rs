@@ -260,6 +260,7 @@ hashicorp-vault-transit-kms-encryption-tls-roots = ["hashicorp-vault-transit-kms
 hashicorp-vault-transit-kms-encryption-tls-webpki = ["hashicorp-vault-transit-kms-encryption-base", "dep:webpki-roots"]
 # TLS crypto provider variants - user can choose one
 hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs = ["hashicorp-vault-transit-kms-encryption-base", "rustls/aws_lc_rs"]
+# Deprecated: rustls drops its ring provider in 0.24. Use -tls-aws-lc-rs instead.
 hashicorp-vault-transit-kms-encryption-tls-ring = ["hashicorp-vault-transit-kms-encryption-base", "rustls/ring"]
 hashicorp-vault-transit-kms-encryption = ["hashicorp-vault-transit-kms-encryption-tls-roots", "hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs"]
 

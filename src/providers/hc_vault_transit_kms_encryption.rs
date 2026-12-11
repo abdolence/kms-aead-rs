@@ -793,7 +793,10 @@ fn tls_config(ca_certificate: Option<&Path>) -> KmsAeadResult<rustls::ClientConf
 
     #[cfg(feature = "hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs")]
     let provider = rustls::crypto::aws_lc_rs::default_provider();
+    // rustls deprecates its ring provider for lacking post-quantum key exchange and drops it in 0.24;
+    // the feature stays until then.
     #[cfg(feature = "hashicorp-vault-transit-kms-encryption-tls-ring")]
+    #[allow(deprecated)]
     let provider = rustls::crypto::ring::default_provider();
 
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
