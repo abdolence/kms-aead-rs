@@ -786,18 +786,12 @@ fn encoded_vault_path(field: &str, path: &str) -> KmsAeadResult<String> {
 }
 
 /// The roots of the selected root store plus the CA certificates in `ca_certificate`, with the
-/// selected crypto provider. The provider is passed to this config only and never installed as
+/// aws-lc-rs crypto provider. The provider is passed to this config only and never installed as
 /// the process default, which stays the application's choice.
 fn tls_config(ca_certificate: Option<&Path>) -> KmsAeadResult<rustls::ClientConfig> {
     let roots = trusted_roots(selected_root_store(), ca_certificate)?;
 
-    #[cfg(feature = "hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs")]
     let provider = rustls::crypto::aws_lc_rs::default_provider();
-    // rustls deprecates its ring provider for lacking post-quantum key exchange and drops it in 0.24;
-    // the feature stays until then.
-    #[cfg(feature = "hashicorp-vault-transit-kms-encryption-tls-ring")]
-    #[allow(deprecated)]
-    let provider = rustls::crypto::ring::default_provider();
 
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
         .with_safe_default_protocol_versions()
