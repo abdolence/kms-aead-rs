@@ -482,7 +482,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       lowkey-vault:
-        image: nagyesta/lowkey-vault:7.4.30
+        image: nagyesta/lowkey-vault:7.4.38
         ports:
           - 8443:8443
     env:
