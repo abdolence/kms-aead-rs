@@ -242,7 +242,7 @@ where
   flight, which BigQuery's limit on concurrent DML per table sets low. The five properties hold per
   batch: a row that a concurrent writer changed fails the `ON` condition and stays in the query for
   the next run;
-- a `MERGE` returns a count, not the rows it changed, so a batch with one such row counts all its
+- a `MERGE` returns only the number of rows it changed, so a batch with one such row counts all its
   rows as `Skipped`, the ones it wrote included. Its re-encryptions from a compromised version then
   drop out of `SweepReport::reencrypted_from_compromised`, although they went through the trust
   decision in [The trust of re-encrypted values](../sweeps.md#the-trust-of-re-encrypted-values), so

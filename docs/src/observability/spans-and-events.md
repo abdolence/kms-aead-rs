@@ -105,7 +105,7 @@ Be aware the library spans are `DEBUG`, so the filter has to enable that level f
 ## Fields
 
 Every field name has the `/kms_aead/` prefix, such as `/kms_aead/mode`. A value nobody reported is
-left unrecorded, never recorded as `0` or an empty string.
+left unrecorded. It never appears as `0` or an empty string.
 
 | Field | Value |
 |---|---|

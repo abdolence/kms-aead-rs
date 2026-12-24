@@ -102,11 +102,12 @@ with the signature, as `to_payload` returned them, rather than rebuilding them f
 serialiser may order the members or format numbers differently.
 
 The signing providers are separate from the encryption providers, each in the feature of its KMS and
-named by a key reference that names one key version, never "the latest": `GcpKmsSigningProvider`,
+named by a key reference that names one key version: `GcpKmsSigningProvider`,
 `AwsKmsSigningProvider`, `AzureKmsSigningProvider`, `HcVaultTransitSigningProvider` and
-`LocalSigningProvider`, in every build. The algorithms and the key reference of each are in the
-Signing section of its page, see [KMS providers](./providers.md). Be aware the private key of a
-`LocalSigningProvider` is in process memory, with no IAM, no audit log and no HSM.
+`LocalSigningProvider`, in every build. A key reference never means "the latest" version. The
+algorithms and the key reference of each are in the Signing section of its page, see
+[KMS providers](./providers.md). Be aware the private key of a `LocalSigningProvider` is in process
+memory, with no IAM, no audit log and no HSM.
 
 Full example available [here](https://github.com/abdolence/kms-aead-rs/blob/master/examples/signing.rs).
 
@@ -377,7 +378,7 @@ Both are HMACs under a keyring version, and they serve different ends, see [Beac
 | | Beacon | MAC |
 |---|---|---|
 | Purpose | find rows by a field's value without decrypting it | prove that bytes were not changed since a key holder computed the tag |
-| Output | the first `bits` bits of HMAC-SHA256, truncated on purpose so that values collide | the full tag, 32 or 64 bytes, never truncated |
+| Output | the first `bits` bits of HMAC-SHA256, truncated on purpose so that values collide | the full, untruncated tag of 32 or 64 bytes |
 | Type | `Beacon<T>`, `T: Plaintext` | `Mac<T>` and `WithMac<T>`, `T: Signable` |
 | Equality | equal beacons mean likely equal values, by design | equal tags mean an equal payload under the key, which `verify` says |
 
@@ -402,8 +403,8 @@ record it writes, and an application refuses a record that no key it trusts has 
   `RECORD_UNSIGNED`. A signature that does not verify fails with `RECORD_SIGNATURE_INVALID` under
   both.
 
-The verifying keys come from the application's configuration, a JWK Set or the public key of the
-KMS key, never from the store or the record:
+The verifying keys are never taken from the store or the record. They come from the application's
+configuration, a JWK Set or the public key of the KMS key:
 
 ```rust
 use kms_aead::backends::Ring;
@@ -451,9 +452,9 @@ closes and stopping signing are in [Protect the keyring record](./production/sig
 
 ## Limits
 
-- whoever may sign records may write any record. A signature proves the record was written by a
-  signer, not that it is the latest: a store writer can restore an older signed record, which
-  running processes refuse when it moves a version backwards;
+- whoever may sign records may write any record. A signature proves that a signer wrote the record.
+  It does not prove that the record is the latest: a store writer can restore an older signed record,
+  which running processes refuse when it moves a version backwards;
 - a signature is valid for as long as its key is in the verifier's set. There is no expiry and no
   revocation list, so put a timestamp or a recipient in the payload: nothing outside the payload
   type and the payload is authenticated;

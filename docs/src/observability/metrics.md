@@ -98,12 +98,13 @@ The values of the attributes that name the call:
   which runs under every version, and on a keyring call that fails before it finds its version. A keyring's
   deterministic call has `kms_aead.backend` `rustcrypto`, since AES-SIV runs on RustCrypto
   whatever the keyring's backend;
-- a keyring call is recorded once, with `kms_aead.mode` `keyring`: it runs kms-aead's ciphers, never
-  its envelope, see the table of values above. `encrypt` is an encryptor's `encrypt` and `encrypt_deterministic`, `decrypt` is
-  `decrypt`, `decrypt_with_trust` and their deterministic pair, `reencrypt` is `reencrypt` and
-  `reencrypt_deterministic`, which also record the `decrypt` and `encrypt` they make, `beacon` is an
-  encryptor's `beacon`, and `probe` is `beacon_probes` and `deterministic_probes`.
-  `decrypt_envelope_for_migration` is a `decrypt` with no `kms_aead.purpose`. `kms_aead.key_id` is
+- a keyring call is recorded once, with `kms_aead.mode` `keyring`: it runs kms-aead's ciphers
+  without going through its envelope, see the table of values above. `encrypt` is an encryptor's
+  `encrypt` and `encrypt_deterministic`, `decrypt` is `decrypt`, `decrypt_with_trust` and their
+  deterministic pair, `reencrypt` is `reencrypt` and `reencrypt_deterministic`, which also record
+  the `decrypt` and `encrypt` they make, `beacon` is an encryptor's `beacon`, and `probe` is
+  `beacon_probes` and `deterministic_probes`. `decrypt_envelope_for_migration` is a `decrypt` with
+  no `kms_aead.purpose`. `kms_aead.key_id` is
   the version's key id, as a number;
 - probes and beacons record no value. A probe is never stored, and a beacon is an HMAC-SHA256
   output: HMAC takes no nonce, and its bound as a PRF is far beyond the values one key can encrypt.
@@ -126,7 +127,7 @@ The values of the attributes that name the call:
   `RECORD_SIGNATURE_REMOVED`. It is the metric of the `ERROR` event for a record refused by record verification, see
   [Keyring events](./spans-and-events.md#keyring-events).
 
-No attribute names a DEK, so the envelope's values are recorded per algorithm, not per key. A
+No attribute names a DEK, so the envelope's values are recorded per algorithm. A
 store-less envelope needs no alert on them: it renews its DEK at `max_uses` and `max_bytes`, see
 [Volume limit](../dek-caching.md#volume-limit).
 

@@ -72,7 +72,7 @@ async fn export_orders(
 The route is `get(export_orders)`, with the envelope in an `Arc` as the router's state.
 `EncryptingStream` takes its source as a `Stream` of `Result<Bytes, _>` whose error converts into
 a boxed error, and `Body::from_stream` takes the encrypted chunks the same way, so no error is
-mapped by hand. An error in the items ends the body with an error, never with a clean end.
+mapped by hand. An error in the items ends the body with an error.
 
 ## The client
 

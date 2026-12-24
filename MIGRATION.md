@@ -110,11 +110,11 @@ In short:
 - `store::Stored` is `#[non_exhaustive]`, so that a minor release can add a field. An
   application's own `KeyringStore` builds one with `Stored::new(record, revision)` instead of a
   struct literal. Its `record` and `revision` fields stay public to read.
-- The revision of `FirestoreKeyringStore` is the new `store::FirestoreRevision`, not firestore-rs's
-  `FirestoreTimestamp`, as the other stores have revision types of their own. Code that names it,
-  as in `Stored<FirestoreTimestamp>`, names `FirestoreRevision`. Its `Display` prints the update
-  time as before.
-- `PostgresTable::DEFAULT_NAME` is a `PostgresTable`, not a `&'static str`, as the default
+- The revision of `FirestoreKeyringStore` changes from firestore-rs's `FirestoreTimestamp` to the
+  new `store::FirestoreRevision`, as the other stores have revision types of their own. Code that
+  names it, as in `Stored<FirestoreTimestamp>`, names `FirestoreRevision`. Its `Display` prints the
+  update time as before.
+- `PostgresTable::DEFAULT_NAME` changes from a `&'static str` to a `PostgresTable`, as the default
   collection and prefixes of the other stores are typed. Code that read it as a string calls
   `to_string()` on it.
 - A keyring key id with any of bits 24 to 29 set is reserved, beside an id whose ordinal is zero,

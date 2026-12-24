@@ -209,11 +209,11 @@ the reader of its bytes. The `EncryptedKeyset<encodings::BigQuery>` this export 
   first argument of `KEYS.KEYSET_CHAIN`, as a `STRING` query parameter;
 - `key_ids()`: the key ids of the versions inside, in ascending order.
 
-The export selects its versions from the record in the store, read at the time of the call, not
-from the record the process has cached. A version another process flagged compromised is
-therefore left out of a `Readable` keyset, even before this process's cached record refreshes. The
-read is checked as a revalidation is: a stored record that moves a version backwards fails the
-export with `RecordRegressed`, and a missing one with `RecordMissing`.
+The export selects its versions from the record in the store, read at the time of the call. A
+version another process flagged compromised is therefore left out of a `Readable` keyset, even
+before this process's cached record refreshes. The read is checked as a revalidation is: a stored
+record that moves a version backwards fails the export with `RecordRegressed`, and a missing one
+with `RecordMissing`.
 
 A keyset is a copy of the record at the time of the export. A `Readable` keyset exported while a
 version is pending already holds it, so the order of a rotation is: `rotate`, export the

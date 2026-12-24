@@ -172,8 +172,9 @@ version.
   processes refuse such a record and log an `ERROR`. A process that took the record's deletion does
   too, since it keeps the deleted record as the baseline. With signed records, a process under
   `Required` refuses such a record, a new process included; under `VerifyIfSigned` a running process
-  refuses it and a new process has no baseline. A signature proves the record was written by a
-  signer, not that it is the latest: a store writer can restore an older signed record;
+  refuses it and a new process has no baseline. A signature proves that a signer wrote the record.
+  It does not prove that the record is the latest: a store writer can restore an older signed
+  record;
 - **an asymmetric KEK encrypts for anyone holding its public key**, an RSA key on Azure Key Vault
   included: whoever holds it encrypts a DEK of their own into the record. A signed record under
   `RecordSignaturePolicy::Required` is the control, see
@@ -186,7 +187,7 @@ version.
   the version's key under the same KEK, see
   [What survives a shred](./use-cases/erase-a-tenant.md#what-survives-a-shred);
 - **`dangerously_shred()` reaches the store's API only.** It deletes the record with the earlier
-  versions the store keeps, and never calls the KMS. A copy the store keeps beyond its API, such as
+  versions the store keeps. It never calls the KMS. A copy the store keeps beyond its API, such as
   a backup, and every BigQuery and Tink keyset exported from the keyring, still decrypts while a KEK
   version that encrypted its DEKs exists. Delete the copies, or rotate the KEK, re-encrypt every
   other keyring under it and destroy the previous KEK versions. See

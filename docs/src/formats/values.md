@@ -109,9 +109,9 @@ encrypted the DEK where the KMS needs one to decrypt:
 
 The Azure layout is the library's own: Key Vault decrypts only with the key version that encrypted,
 and no Tink client exists for Azure. For the same reason, the Key Vault encrypted DEK is the KMS
-ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it, not of the
-serialised DEK. AES key wrap, `A128KW` to `A256KW`, takes only multiples of 8 bytes, which no
-serialised DEK is. The local
+ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it. Key Vault does not
+encrypt the serialised DEK: AES key wrap, `A128KW` to `A256KW`, takes only multiples of 8 bytes,
+which no serialised DEK is. The local
 KMS encrypts the DEK with AES-256-GCM under the KEK version, with its header up to the version as
 the AAD, so neither the id nor the version can be changed without the decryption failing.
 

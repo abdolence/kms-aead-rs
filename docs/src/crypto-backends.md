@@ -77,7 +77,7 @@ Every AEAD algorithm writes `[nonce: 12][ciphertext][tag: 16]`, with a random no
 backend's CSPRNG, see [Values and DEKs](./formats/values.md#formats-of-encrypted). The two RSA rows
 are the RSA-OAEP (RSA encryption with OAEP padding) of [Asymmetric KEKs](./asymmetric-kek.md): the
 encryption of a DEK with the public key, and the private half of a `LocalAsymmetricKmsProvider`. A backend that does not
-implement the algorithm fails at construction, never later, with
+implement the algorithm fails at construction with
 `KmsAeadError::UnsupportedAlgorithm` and the code `UNSUPPORTED_ALGORITHM`:
 
 ```rust

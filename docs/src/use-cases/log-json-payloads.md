@@ -91,8 +91,8 @@ not JSON: base64-like text
 
 - Log the category from `error.classify()`, and not the message of `serde_json::Error`, which for a
   value of the wrong type can quote the input;
-- revealed values go to the log whenever the JSON fails to parse. Reveal codes and identifiers, never
-  personal data;
+- revealed values go to the log whenever the JSON fails to parse. Reveal codes and identifiers. Never
+  reveal personal data;
 - `SIZES` has a cost: a length gives away a hidden boolean, since `true` and `false` differ in
   length, and it narrows a short string down. Leave it off for any payload where that matters;
 - an outline is bounded in length and depth, see the limits in

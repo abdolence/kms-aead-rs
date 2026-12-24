@@ -276,10 +276,9 @@ Without a keyring there is no version to stage, and the DEK rotates with the mod
   see [One fixed key](../one-fixed-key.md) and
   [Rotating a beacon key](../beacons.md#rotating-a-beacon-key).
 
-A DEK that leaked keeps decrypting every value encrypted under it, whatever the KEK, so it is
-retired by the steps of
-[A DEK of envelope values leaked](./runbook.md#a-dek-of-envelope-values-leaked), not by a routine
-rotation.
+A DEK that leaked keeps decrypting every value encrypted under it, whatever the KEK, so a routine
+rotation does not retire it. The steps of
+[A DEK of envelope values leaked](./runbook.md#a-dek-of-envelope-values-leaked) do.
 
 ### The KEK
 

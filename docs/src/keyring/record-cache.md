@@ -114,9 +114,9 @@ it as a shredded keyring:
   `KeyVersionDestroyed`, and `reload` with `RecordMissing`.
 
 The registry's next `open` of the id reads the store again. It fails with `RecordMissing`, or takes
-a record created since. Handles opened before stay on the destroyed record and never read the store
-again, not even for an administrative call: `dangerously_shred()` repeated on one returns `Ok`, and
-every other call `RecordMissing`.
+a record created since. Handles opened before stay on the destroyed record, and no call on them
+reads the store again, an administrative one included: `dangerously_shred()` repeated on one returns
+`Ok`, and every other call `RecordMissing`.
 
 The process sees the deletion as late as any other change, see
 [how late a change is seen](#how-late-a-change-is-seen): within `reload_min_interval` of the
@@ -128,7 +128,7 @@ The deleted record stays the baseline of the id in the registry, for the checks 
 the next record under the id must be signed if the deleted one was, and must not revive a version
 the deleted record holds destroyed. A keyring created again has other versions and opens; a copy
 of the record from before the deletion fails with `RecordRegressed`, so a record restored after an
-accidental deletion is taken by a new process, not by the one that took the deletion. See
+accidental deletion is taken by a new process. The process that took the deletion refuses it. See
 [Signing the keyring record](../signing.md#signing-the-keyring-record). The deletion is what
 `KeyringAdmin::dangerously_shred()` ends with, see
 [Shredding a tenant with `dangerously_shred()`](../use-cases/erase-a-tenant.md#shredding-a-tenant-with-dangerously_shred), and a deletion by anyone else
@@ -141,8 +141,8 @@ retired, destroyed or newly compromised, and the old bytes of a re-encrypted one
 `mark_compromised` evicts the key from its own process before it returns. A record gone from the
 store evicts every key of the keyring, and no key of another keyring.
 
-A stream decryptor holds the key derived for its value, never the DEK, until it is dropped. Taking
-a record that destroys its version, or flags it compromised, does not stop it, see
+A stream decryptor never holds the DEK. It holds the key derived for its value until it is
+dropped. Taking a record that destroys its version, or flags it compromised, does not stop it, see
 [Streaming encryption](../streaming.md#limits).
 
 The DEK cache drops expired keys only when it is called. A process that can sit idle while it holds

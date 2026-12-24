@@ -24,7 +24,7 @@ its row only:
 | Administration | `KeyringAdmin` | encrypt and decrypt, or under an asymmetric KEK decrypt and read of the public key | read, write and delete |
 
 Sweeps run on the application's side: re-encrypting a value encrypts it under a DEK the record
-already holds, and never asks the KMS to encrypt a DEK. Every call that encrypts a DEK, writes
+already holds. That step never asks the KMS to encrypt a DEK. Every call that encrypts a DEK, writes
 or deletes the record is a `KeyringAdmin` call. The exact roles per KMS are in
 [KMS rights](#kms-rights), and the permissions per store in
 [Store rights](#store-rights).
@@ -78,7 +78,7 @@ kms-aead-keyring = { version = "0.35", features = ["ring", "firestore-tls-roots"
   `mark_compromised`, `retire`, `reinstate`, `destroy` and `dangerously_destroy_all_versions`),
   `dangerously_shred`, `reencrypt_deks` and the keyset exports `export_bigquery_keyset` and
   `export_tink_keyset`, see [Key versions and lifecycle](../keyring/lifecycle.md);
-- runs in a job or in infrastructure automation, never in a request handler. It is the only
+- runs in a job or in infrastructure automation and never in a request handler. It is the only
   principal with write access to the keyring store, and the only one with KMS encrypt and decrypt on
   the KEK. Under an asymmetric KEK no principal has the encrypt right, and only the administration
   has both decrypt and the read of the public key;

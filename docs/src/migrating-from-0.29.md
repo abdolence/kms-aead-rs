@@ -18,7 +18,7 @@ Eight changes break a build against 0.29:
 - [the provider trait](#your-own-provider) is renamed and loses `#[async_trait]`;
 - [the errors](#errors) gain variants, change codes and lose the `From` conversions of SDK errors;
 - [AWS KMS decryption](#aws-kms-decryption-names-the-key) names the configured key;
-- [the default algorithm](#default-algorithm) is AES-256-GCM, not ChaCha20-Poly1305;
+- [the default algorithm](#default-algorithm) changes from ChaCha20-Poly1305 to AES-256-GCM;
 - [values written by 0.29 and earlier](#old-values) read only with `legacy-formats`, up to 0.33.
 
 0.30 also adds features that 0.29 had no counterpart for, so nothing below maps to them:
@@ -55,7 +55,7 @@ backend](./getting-started/choosing.md#crypto-backends).
 | 0.29 | 0.30 |
 |---|---|
 | `KmsAeadRingEnvelopeEncryption<P>` | `KmsAeadEnvelope<P, Ring>`, with the backend as a type parameter |
-| `KmsAeadRingEnvelopeEncryption::new(provider).await?` | `KmsAeadEnvelope::<P, Ring>::new(provider)?`, not `async`, on AES-256-GCM rather than ChaCha20-Poly1305, see [Default algorithm](#default-algorithm) |
+| `KmsAeadRingEnvelopeEncryption::new(provider).await?` | `KmsAeadEnvelope::<P, Ring>::new(provider)?`, which is not `async` and uses AES-256-GCM rather than ChaCha20-Poly1305, see [Default algorithm](#default-algorithm) |
 | `KmsAeadRingEnvelopeEncryption::with_algorithm(provider, &ring::aead::AES_256_GCM)` | `KmsAeadEnvelope::<P, Ring>::with_options(provider, KmsAeadEnvelopeOptions::new().with_algorithm(AeadAlgorithm::Aes256Gcm))` |
 | `with_options`, `with_algorithm_options` | `KmsAeadEnvelope::<P, Ring>::with_options(provider, options)` |
 | `KmsAeadRingEnvelopeEncryptionOptions` | `KmsAeadEnvelopeOptions` |

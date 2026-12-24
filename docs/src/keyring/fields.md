@@ -176,8 +176,8 @@ the AAD of one row. `from_static` checks a kind or field name at compile time wh
 initialises a constant.
 
 So a value decrypts only in its own row and field. A value copied into another row fails with
-`KeyringError::KmsAead` with code `DECRYPT`. And since the AAD names the logical place, not the
-physical one, a value moves between tables and data stores without being encrypted again.
+`KeyringError::KmsAead` with code `DECRYPT`. And since the AAD names the logical place of a
+value, the value moves between tables and data stores without being encrypted again.
 
 An `EntityId` can be personal data, so no span, event or error of the crate carries it.
 
@@ -203,7 +203,7 @@ application chooses the bytes and rebuilds them itself on every read. The keyrin
   `<kind>/<id>/<field>` is this crate's convention, which `CONCAT('user/', u.id, '/email')`
   rebuilds; BigQuery itself prescribes no format;
 - Tink: Tink takes any AAD bytes. The requirements of a Tink field are on the algorithm and the
-  KEK, not on the AAD;
+  KEK;
 - the interop requirement: a `FieldAad` carries the `Interop` of its `FieldSpec`, so encrypting
   checks the field's requirements whichever way the AAD was built. Free bytes would name no field
   and skip that check.

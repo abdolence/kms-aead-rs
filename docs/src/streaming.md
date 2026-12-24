@@ -44,8 +44,9 @@ Each holds one chunk in memory, whatever the length of the value:
   end of the value.
 
 Both yield `KmsAeadResult<Bytes>`. A value that is cut, modified or extended ends in an error item,
-`STREAM_LENGTH` or `DECRYPT`, never in a clean end. The error is the last item. An error of the
-source is `STREAM_IO`. A source that is not `Unpin` goes through `Box::pin`.
+`STREAM_LENGTH` or `DECRYPT`, and the error is the last item. The stream of such a value never ends
+cleanly. An error of the source is `STREAM_IO`. A source that is not `Unpin` goes through
+`Box::pin`.
 
 The encryptor and the decryptor come from the cipher: `AeadCipher::stream_encryptor` and
 `stream_decryptor` make the prefixed form, `stream_encryptor_bare` and `stream_decryptor_bare` the
@@ -264,10 +265,10 @@ lifecycle states and its `compromised_reads` policy as `decrypt` does. A `FieldA
 `Interop` is refused, since neither Tink nor BigQuery reads a streamed value.
 
 The lifecycle states and the policy apply when the decryptor is made. A decryptor holds the key
-derived for its value, never the DEK, and keeps decrypting after the version is retired, destroyed
-or flagged compromised, and after a shred of the keyring, until it is dropped. Make it per request,
-as above, so that a shred takes effect for the next request. A request that serves only the whole
-value, with no ranges, calls `decrypting_stream` or `decrypting_reader`, which make their own
+derived for its value and never holds the DEK. It keeps decrypting after the version is retired,
+destroyed or flagged compromised, and after a shred of the keyring, until it is dropped. Make it per
+request, as above, so that a shred takes effect for the next request. A request that serves only the
+whole value, with no ranges, calls `decrypting_stream` or `decrypting_reader`, which make their own
 decryptor.
 
 ```rust

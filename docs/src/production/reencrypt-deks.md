@@ -234,9 +234,9 @@ and so do the application's own calls meanwhile.
 ## The check
 
 Once the old version is disabled, the KMS refuses every DEK still under it, so the check decrypts
-each distinct encrypted DEK through the provider, never through the DEK cache, which would serve a
-missed DEK from memory. It needs no AAD and decrypts no value, and it runs online, under every
-provider. Any error counts as a missed DEK:
+each distinct encrypted DEK through the provider. The check bypasses the DEK cache, which would
+serve a missed DEK from memory. It needs no AAD and decrypts no value, and it runs online, under
+every provider. Any error counts as a missed DEK:
 
 ```rust
 use std::collections::HashSet;

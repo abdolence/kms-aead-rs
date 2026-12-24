@@ -15,7 +15,7 @@ Detached and attached signatures and MACs are Tink-prefixed values:
 - the signature is the raw signature of the key's algorithm: 64 bytes for Ed25519 (RFC 8032) and
   `r || s` with each scalar left-padded to 32 bytes for P-256. The algorithm is not in the value:
   the verifying key fixes it;
-- the tag is the full HMAC output, never truncated: 32 bytes under HMAC-SHA256, 64 under
+- the tag is the full HMAC output: 32 bytes under HMAC-SHA256, 64 under
   HMAC-SHA512. The key version's algorithm fixes the length;
 - `w` is the signature or tag length of an attached value, 1 to 65,535, so a reader finds the payload at offset `7 + w`
   without knowing the key.
@@ -23,8 +23,8 @@ Detached and attached signatures and MACs are Tink-prefixed values:
 `TryFrom<Vec<u8>>` checks a value against its layout and fails with `INVALID_SIGNATURE_FORMAT` or
 `INVALID_MAC_FORMAT`.
 
-Every signature and every MAC is computed over the pre-image, never over the payload itself. It is
-the Pre-Authentication Encoding (PAE) of
+Every signature and every MAC is computed over the pre-image. None is computed over the payload
+itself. The pre-image is the Pre-Authentication Encoding (PAE) of
 [DSSE](https://github.com/secure-systems-lab/dsse/blob/master/protocol.md), the Dead Simple Signing
 Envelope, with the SHA-256 of the payload as its body:
 

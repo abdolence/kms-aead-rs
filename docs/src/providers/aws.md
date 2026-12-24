@@ -169,9 +169,9 @@ The provider loads the AWS configuration and takes the region as `AwsKmsProvider
 `AwsKmsSigningProvider::with_client` takes a client the application built itself. Creating the
 provider sends no request; `Signer::new` sends the first one.
 
-An asymmetric key has no versions, and a rotation is a new key. Configure the key id or the key
-ARN, never an alias: an alias that moves to another key would sign with a key that the key id of
-the signature does not name. An alias name, `alias/…`, or an alias ARN fails at creation with
+An asymmetric key has no versions, and a rotation is a new key. Configure the key id or the key ARN.
+Never configure an alias: an alias that moves to another key would sign with a key that the key id
+of the signature does not name. An alias name, `alias/…`, or an alias ARN fails at creation with
 `AWS_SIGNING_KEY_ALIAS`, a `SystemError`.
 
 - `sign` sends `Sign` with `MessageType` `RAW` and `ED25519_SHA_512` for Ed25519, and with `DIGEST`

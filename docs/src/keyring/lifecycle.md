@@ -10,7 +10,8 @@ A keyring record holds:
 - the keyring id, the scope it encrypts for: 1 to 128 ASCII alphanumerics, `-`, `_` and `.`,
   except `.` and `..` and ids that start and end with `__`. Such an id is valid as a Firestore
   document id, a PostgreSQL key, a part of a GCS object name or an S3 object key, and a BigQuery
-  string without escaping. It is an identifier, not a secret, and appears in spans and errors;
+  string without escaping. It is an identifier and is not treated as a secret: it appears in spans
+  and errors;
 - the KEK of the provider the keyring was created with;
 - the algorithms new versions use, one per purpose;
 - the re-encryption epoch. Every write that makes a version active moves it on by one, and the
@@ -56,8 +57,8 @@ names a reserved key id fails with `ReservedKeyId` before any store call.
                 └───────────────────────────────destroy────────────────────────────────┘
 ```
 
-- `Pending`: staged by a rotation. Decrypts, and never encrypts until it is promoted. At most one
-  per purpose;
+- `Pending`: staged by a rotation. Decrypts, but encrypts nothing until it is promoted. At most
+  one per purpose;
 - `Active`: encrypts new values and decrypts. At most one per purpose;
 - `DecryptOnly`: decrypts only. Every version a promotion replaced;
 - `Retired`: refused on read with `KeyVersionRetired`. The encrypted DEK stays in the record, so
@@ -66,8 +67,8 @@ names a reserved key id fails with `ReservedKeyId` before any store call.
   `KeyVersionDestroyed`.
 
 A promotion moves the previous active version to `DecryptOnly`, and so does `mark_compromised` on an
-active version. Any state right of `Active` may also be compromised. The flag is set by
-`mark_compromised`, with a time and an optional note, and never clears. `Pending` and `Active` are
+active version. Any state right of `Active` may also be compromised. `mark_compromised` sets the
+flag, with a time and an optional note, and the flag never clears. `Pending` and `Active` are
 never compromised: a compromised active version moves to `DecryptOnly` in the same write that flags
 it.
 
@@ -201,8 +202,8 @@ registry.shutdown(None).await;
 
 ## Compromised versions
 
-`mark_compromised` on the active version replaces it with a version that is active at once, not
-pending. Encrypting under a compromised key has to stop at each process's next refresh, and a wait
+`mark_compromised` on the active version replaces it with a version that is active at once.
+Encrypting under a compromised key has to stop at each process's next refresh, and a wait
 before the replacement takes over would leave the leaked key encrypting new values for that long.
 The cost is the one staged rotation avoids: a process that has not seen the replacement yet reloads
 its record once, rate-limited, when it meets a value under it. A pending version of the purpose

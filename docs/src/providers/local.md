@@ -8,9 +8,9 @@ the backend it is built with. It is for:
 - development and tests without a cloud KMS;
 - single-host installs where the operator protects the KEK.
 
-kms-aead builds one only when the application calls one of its constructors; no provider falls
-back to it. Each constructor logs one `INFO` event naming the KEK id, its versions and where
-each version came from (`ephemeral`, `file`, `env` or `secret`), never the key.
+kms-aead builds one only when the application calls one of its constructors; no provider falls back
+to it. Each constructor logs one `INFO` event naming the KEK id, its versions and where each version
+came from (`ephemeral`, `file`, `env` or `secret`). The key itself is never logged.
 
 To compare the local providers, signing and asymmetric ones included, with the cloud KMS providers,
 read [Choose a provider and a backend](../getting-started/choosing.md#kms-providers). To run an
@@ -80,8 +80,9 @@ let kek = LocalKek::from_secret(
 # }
 ```
 
-Errors name the file or the variable, never its content. For the format an older release assumed
-in each loader, see [Loading a local KEK](../migrating-from-0.30.md#loading-a-local-kek).
+Errors name the file or the variable. They never include its content. For the format an older
+release assumed in each loader, see
+[Loading a local KEK](../migrating-from-0.30.md#loading-a-local-kek).
 
 ### Tests and development
 
@@ -252,7 +253,7 @@ let provider = LocalAsymmetricKmsProvider::<AwsLc>::new(
 let public_key = provider.public_key(None)?;
 ```
 
-- the KEK id names one KEK, symmetric or asymmetric, never both, and the version list, the
+- the KEK id names one KEK, either symmetric or asymmetric, and the version list, the
   encrypting version and the rotation work as for the symmetric KEK;
 - an encrypted DEK is the `0x02` layout with the KEK id and the decimal version. A decryption fails
   with `ASYMMETRIC_ENCRYPTED_DEK_FORMAT`, `LOCAL_KEK_ID_MISMATCH`, `LOCAL_KEK_UNKNOWN_VERSION` or

@@ -1,12 +1,13 @@
 # Sweeps
 
 A sweep re-encrypts stored values under the active versions: after a rotation, to retire the old
-version, after a compromise, and to migrate envelope values. It is a job the application runs, a
-CLI or a Kubernetes Job, never a task inside the library: only the application knows its tables,
-its queries and its write rules. The job runs on a schedule, and again until its `SweepReport`
-shows nothing scanned. A run that stops part-way or fails on some records needs no checkpoint: the
-next run's marker query returns exactly the records it did not write. Retiring the old version is
-a separate step of the administrative job, see [Retiring the old version](#retiring-the-old-version).
+version, after a compromise, and to migrate envelope values. It is a job the application runs, a CLI
+or a Kubernetes Job. The library runs no sweep task of its own, since only the application knows its
+tables, its queries and its write rules. The job runs on a schedule, and again until its
+`SweepReport` shows nothing scanned. A run that stops part-way or fails on some records needs no
+checkpoint: the next run's marker query returns exactly the records it did not write. Retiring the
+old version is a separate step of the administrative job, see
+[Retiring the old version](#retiring-the-old-version).
 
 The mechanism is the same for every store. Each store has a page with its schema, its queries and
 an example, see [Sweeps by store](#sweeps-by-store). The rotation procedure that calls a sweep is
@@ -401,7 +402,7 @@ its result in memory, and it writes them back in batches. Every example, on
   the active versions anyway;
 - `concurrency` bounds the batches in flight, and with them the load on both the store and the
   KMS. The DEK cache keeps each version's key, so a sweep makes one KMS decrypt per key version
-  and cache TTL, never one per record. The keys of a compromised version are the exception: they are decrypted
+  and cache TTL. The keys of a compromised version are the exception: they are decrypted
   for every value and never cached;
 - each write stores the marker of the encryptor that re-encrypted the record, so the record lies in
   the range of every version it is under;

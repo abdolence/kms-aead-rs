@@ -73,8 +73,8 @@ The keyring's provider decrypts the envelope values, so they must have been encr
 keyring's KEK. `decrypt_envelope_for_migration` reads Tink's KMS envelope, the layout `KmsAeadEnvelope` writes.
 Values in a legacy layout, which kms-aead 0.29 and earlier wrote, fail with `LEGACY_FORMAT`: they
 are rewritten in place first with kms-aead 0.33, see
-[Upgrading stored values](../migrating-from-0.29.md#upgrading-stored-values). The layout of a value is always
-the marker's, never inferred from its bytes.
+[Upgrading stored values](../migrating-from-0.29.md#upgrading-stored-values). The layout of a value
+is always the marker's. It is never inferred from the value's bytes.
 
 `decrypt_envelope_for_migration` decrypts whatever encrypted DEK an envelope value carries, under the
 keyring's KEK. It knows no key version, and so no compromised flag and no destroyed state: keep its

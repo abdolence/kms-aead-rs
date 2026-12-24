@@ -166,8 +166,8 @@ The implementation:
   key across every KMS instance it may address. A wrapper returns the inner provider's `kek()`;
 - names that KEK to the KMS on every decryption;
 - adds to the encrypted DEK that `encrypt_data_encryption_key` returns, with `with_kek_version`,
-  the KEK version the KMS's response names, never the one it expects, and none when the response
-  names none;
+  the KEK version the KMS's response names, and none when the response names none. It never fills
+  in the version it expects;
 - returns `true` from `encrypts_with_public_key()` when it encrypts DEKs with the public half of a
   key pair, so that a keyring refuses the BigQuery and Tink exports its KEK cannot serve. The method
   has a default of `false`;
