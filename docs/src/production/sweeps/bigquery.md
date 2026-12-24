@@ -62,7 +62,8 @@ keyset after the promotion. The export is a `KeyringAdmin` call of the administr
 
 The statement re-encrypts every encrypted field of the row, since the marker it writes covers all of
 them. Fields of several purposes are encrypted under one `Readable` keyset each, and the statement
-stamps the marker only when their `encryption_marker()` is the same; otherwise it exports them again.
+stamps the marker only when their `encryption_marker()` is the same. Otherwise the keysets are
+exported again.
 A row with a beacon, which SQL does not compute, goes through the Rust path below.
 
 Of the five properties of [Sweeps by store](../sweeps.md#sweeps-by-store), the SQL path holds

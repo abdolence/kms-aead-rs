@@ -2,8 +2,7 @@
 
 Without a keyring, the principals that write values and the ones that only read them differ in
 their KMS rights, see [With kms-aead alone](#with-kms-aead-alone). A keyring adds an administration side that
-builds with another feature, calls another handle and writes the keyring store, and the sections
-below give each side its checklist and its rights.
+builds with another feature, calls another handle and writes the keyring store.
 
 ## Two sides of a keyring
 
@@ -41,8 +40,8 @@ application opens it:
 - from infrastructure: a job, a CLI or a deployment step, built with the `admin` feature and run
   with the administrative rights, calls `create` or `open_or_create`;
 - or from an application that provisions lazily, such as one keyring per tenant on the tenant's
-  first request. Such an application enables `admin` and is given the administrative rights
-  deliberately, and is then trusted as the administration is, see
+  first request. Such an application enables `admin`, is given the administrative rights, and is
+  then trusted as the administration is, see
   [Keyring limits](../security.md#keyring-limits) and
   [Creating the keyrings](../use-cases/keyring-per-tenant.md#creating-the-keyrings).
 
@@ -79,9 +78,10 @@ kms-aead-keyring = { version = "0.35", features = ["ring", "firestore-tls-roots"
   `mark_compromised`, `retire`, `reinstate`, `destroy` and `dangerously_destroy_all_versions`),
   `dangerously_shred`, `reencrypt_deks` and the keyset exports `export_bigquery_keyset` and
   `export_tink_keyset`, see [Key versions and lifecycle](../keyring/lifecycle.md);
-- runs in a job or in infrastructure automation, never in a request handler, as the only principal
-  with KMS encrypt and decrypt on the KEK, or under an asymmetric KEK decrypt and the read of the
-  public key and no encrypt right, and with write access to the keyring store;
+- runs in a job or in infrastructure automation, never in a request handler. It is the only
+  principal with write access to the keyring store, and the only one with KMS encrypt and decrypt on
+  the KEK. Under an asymmetric KEK no principal has the encrypt right, and only the administration
+  has both decrypt and the read of the public key;
 - holds the record signer where records are signed: a `Signer` on a KMS signing key, with the right
   to sign and no other principal holding it, passed to `create_signed`, `open_or_create_signed` or
   `with_record_signer`, see [Protect the keyring record](./signed-records.md);
@@ -148,7 +148,7 @@ Two built-in roles fall short of what the administration needs:
   decrypt.
 
 The KMS audit log does not show who encrypted a DEK, since the encryption is local, and anyone
-holding the public key can encrypt one: a keyring under an asymmetric KEK runs with
+holding the public key can encrypt one. A keyring under an asymmetric KEK therefore runs with
 `RecordSignaturePolicy::Required` on every application, see
 [Keyrings under an asymmetric KEK](../asymmetric-kek.md#keyrings-under-an-asymmetric-kek). The
 `public_key` call of each provider is in [KMS providers](../providers.md#asymmetric-keks).
@@ -157,8 +157,8 @@ The permissions of each store are below.
 
 ## Store rights
 
-The store's access control is what the record's integrity rests on, unless the record is signed:
-only the administration writes the record, and the applications read it and listen to its changes, see above:
+Unless the record is signed, its integrity rests on the store's access control. Only the
+administration writes the record, and the applications read it and listen to its changes, see above:
 
 | Store | Application | Administration |
 |---|---|---|

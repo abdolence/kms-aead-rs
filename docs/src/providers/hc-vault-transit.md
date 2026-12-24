@@ -3,12 +3,12 @@
 Feature `hashicorp-vault-transit-kms-encryption`, or one root store variant and
 `hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs`, see [Cargo features](../features.md).
 
-The provider encrypts DEKs with a key of the Vault Transit secrets engine. `HcVaultTransitKeyRef`
-names the key, and the mount is `transit` unless set with `with_mount`.
+`HcVaultTransitProvider` encrypts DEKs with a key of the Vault Transit secrets engine.
+`HcVaultTransitKeyRef` names the key, and the mount is `transit` unless set with `with_mount`.
 
-This page specifies `HcVaultTransitProvider`. To compare it with the other KMS providers, read
-[Choose a provider and a backend](../getting-started/choosing.md#kms-providers). For the rights the
-applications and the administration need, read [Permissions: applications and
+To compare Vault Transit with the other KMS providers, read [Choose a provider and a
+backend](../getting-started/choosing.md#kms-providers). For the rights the applications and the
+administration need, read [Permissions: applications and
 administration](../production/permissions.md). For rotating the KEK, read [Rotate keys and
 re-encrypt values](../production/rotation.md).
 
@@ -79,8 +79,8 @@ let provider = HcVaultTransitProvider::with_options(
 The options are:
 
 - `address`: the Vault server, such as `https://vault.example.com:8200`;
-- `token`: sent with every request. Without one the requests carry no token, which is what a
-  Vault Agent or Vault Proxy with `use_auto_auth_token` expects;
+- `token`: sent with every request. Without one the requests carry no token, as a Vault Agent or
+  Vault Proxy with `use_auto_auth_token` expects;
 - `namespace`: the Vault Enterprise namespace of the mount;
 - `ca_certificate`: a PEM file with CA certificates for a server whose certificate comes from a
   private CA. The file adds to the root store and does not replace it, unlike `VAULT_CACERT` in
@@ -107,7 +107,7 @@ A rotation is `<mount>/keys/<key>/rotate`, and the new version encrypts every DE
 the sweep has reached every value, see
 [Re-encrypt DEKs after a KEK rotation](../production/reencrypt-deks.md),
 disable the old versions by setting `min_decryption_version` in the key's configuration to the new
-version: Vault then refuses to decrypt under older versions, with `VAULT_STATUS_400`, and lowering
+version. Vault then refuses to decrypt under older versions, with `VAULT_STATUS_400`. Lowering
 it again restores them. Once
 nothing needs them, the backups included, `min_available_version` and a trim of the key delete the
 older versions for good.
@@ -115,7 +115,7 @@ older versions for good.
 ### Rolling back a rotation
 
 Vault Transit encrypts under the latest version of the key, since the provider names no version in
-its request, and no older version becomes the latest again: a rotation is undone by rotating once
+its request. No older version becomes the latest again, so a rotation is undone by rotating once
 more and sweeping to that third version. Keep the new version enabled until then, since every swept
 value and every value written since the rotation is under it only. See
 [Rolling back a rotation](../production/reencrypt-deks.md#rolling-back-a-rotation).
@@ -131,7 +131,7 @@ A Transit key of the type `rsa-2048`, `rsa-3072` or `rsa-4096` is an asymmetric 
   key does not list;
 - a decryption of a `0x02` encrypted DEK sends `<mount>/decrypt/<key>` with the ciphertext
   `vault:v<version>:` and the standard base64 of the RSA block, `padding_scheme` `oaep` and
-  `hash_algorithm` `sha2-256`. Both are always set and never left to the server's defaults;
+  `hash_algorithm` `sha2-256`. The provider always sets both;
 - the token of a reader needs `update` on `<mount>/decrypt/<key>`, and the administration also
   `read` on `<mount>/keys/<key>` or on `<mount>/export/public-key/<key>`. Nobody needs `update` on
   `<mount>/encrypt/<key>`.

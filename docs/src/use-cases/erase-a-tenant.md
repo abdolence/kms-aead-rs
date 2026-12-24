@@ -44,7 +44,7 @@ Under a shared KEK, `KeyringAdmin::dangerously_shred()` ends the tenant's keyrin
 destroys every version of the keyring in one write, as `dangerously_destroy_all_versions` does,
 then deletes the record from the store with every earlier version of it the store keeps. The
 keyring encrypts and decrypts nothing from then on, except through a stream encryptor or decryptor
-already made, see below, and the id is free for a new keyring.
+already made, see below. The id is free for a new keyring.
 
 - the write is signed as every lifecycle write is: an administration without a record signer is
   refused with `RecordSignerMissing` over a signed record, and a signing one with `RecordUnsigned`

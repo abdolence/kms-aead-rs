@@ -1,8 +1,6 @@
 # Protect data in your database
 
-The values live in your own tables and the application reads them back. These use cases cover
-encrypting the columns, the cost in KMS calls, a set of keys for each customer, lookups by an
-encrypted value, and erasing a customer.
+The values live in your own tables and the application reads them back.
 
 | Pick this when | Use case |
 |---|---|

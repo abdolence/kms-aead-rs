@@ -8,13 +8,13 @@ a JSON document that lists public keys. See [Signatures and MACs](../signing.md)
 ## Sign a document
 
 A bank publishes its exchange rates as a JSON document. The type that holds the document implements
-`SignableType`, which names its payload type, and is signed as `JsonEncoded::new(rates)`, which stands
-for the compact JSON of the value. The payload type is signed with the bytes, so a signature over
-the rates never verifies as another kind of document. If anything serialises the JSON again,
-canonicalise it before it is signed: write it in one fixed form, so that every serialiser produces
-the same bytes. To publish large files, sign one document that lists their
-SHA-256 digests instead of each file, and compare the digest of each downloaded file with its entry
-once the document verifies.
+`SignableType`, which names its payload type. The document is signed as `JsonEncoded::new(rates)`,
+which stands for the compact JSON of the value. The payload type is signed with the bytes, so a
+signature over the rates never verifies as another kind of document. If anything serialises the JSON
+again, canonicalise it before it is signed: write it in one fixed form, so that every serialiser
+produces the same bytes. To publish large files, sign one document that lists their SHA-256 digests
+instead of each file, and compare the digest of each downloaded file with its entry once the
+document verifies.
 
 The signing key is a KMS key version that signs, such as a Cloud KMS `EC_SIGN_P256_SHA256` version.
 Every signing provider is built from a key reference that names one version, see "Signing" on the

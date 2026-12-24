@@ -1,7 +1,7 @@
 # Keep sensitive data out of logs
 
-A log line that explains a failure often needs the data that failed, and the data is the thing a
-log must not keep. This use case needs no KMS and no keys.
+A log line that explains a failure often needs the data that failed, but a log must not keep that
+data. This use case needs no KMS and no keys.
 
 | Pick this when | Use case |
 |---|---|

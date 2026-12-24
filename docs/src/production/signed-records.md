@@ -103,8 +103,8 @@ rotation of the key itself is that of [Publish a rate sheet or a release anyone 
 
 Under `VerifyIfSigned`, a running process that holds a signed record refuses a later unsigned one
 with `RECORD_SIGNATURE_REMOVED`, keeps the record it holds and logs an `ERROR`. The refusal is
-sticky: it lasts as long as the process, and a process that starts after a writer stripped the signature has no
-record to compare with and reads whatever the store holds. Only `Required` protects those
+sticky: it lasts as long as the process. A process that starts after a writer stripped the signature
+has no record to compare with and reads whatever the store holds. Only `Required` protects those
 processes, and the keyring whose record was never signed. Run `Required` on every application
 once step 3 is done.
 

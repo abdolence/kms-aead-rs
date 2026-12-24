@@ -1,8 +1,5 @@
 # Metrics
 
-This page covers the OpenTelemetry instruments of both crates, their attributes and the views that
-bound their cost. Read it when you build dashboards or alerts on the library's metrics.
-
 With the `opentelemetry` feature, kms-aead records OpenTelemetry metrics for every envelope call
 and KMS request. kms-aead-keyring's `opentelemetry` feature turns it on, and the keyring records
 into the same instruments, with its own attributes. Both depend on the `opentelemetry` API crate
@@ -10,10 +7,10 @@ only (no SDK): the application installs the SDK and an exporter, such as OTLP wi
 `opentelemetry-otlp` or Prometheus with `opentelemetry-prometheus`. Without the feature neither
 crate depends on OpenTelemetry.
 
-The instruments come from the global meter provider, with an instrumentation scope named after
-kms-aead and its version, the first time either crate records, and stay bound to it for the life
-of the process. Install the provider before the first KMS, envelope or keyring call,
-otherwise the instruments record nothing:
+The instruments are created from the global meter provider the first time either crate records, and
+stay bound to it for the life of the process. Their instrumentation scope is named after kms-aead
+and its version. Install the provider before the first KMS, envelope or keyring call, otherwise the
+instruments record nothing:
 
 ```rust
 use opentelemetry::Key;
@@ -114,7 +111,8 @@ The values of the attributes that name the call:
   own: the `Authenticator` they run records each one;
 - `kms_aead.kms.duration` covers the request to the KMS only, as the span's `response_time` does.
   `encrypt_dek_with_public_key` is an encryption with the public key of an asymmetric KEK, which is a
-  local operation and no KMS request, so that the duration tells the two apart.
+  local operation rather than a KMS request. Its own operation name keeps its durations apart from
+  those of KMS requests.
   `kms_aead.provider` is the span's `provider`. The KEK name is left out;
 - `kms_aead.store.duration` covers every read of a keyring record, with the `store` and `reason`
   of the `Keyring load` span;
@@ -142,12 +140,11 @@ The keyring's plaintext size has one time series per keyring, purpose, key versi
 With a keyring per tenant, that is a series per tenant and version. Under cumulative temporality,
 the default, the SDK keeps a series until the process restarts, also once its version is no longer
 used. The SDK keeps a limited number of attribute sets per instrument, 2000 by default, and records
-every further one into one series with the attribute `otel.metric.overflow`, with no error: an
-alert per version stops counting the versions past the limit. Check the limit of your SDK version,
-and raise it with
-`Stream::builder().with_cardinality_limit` in a view where the keyrings and their versions come near
-it. Key ids are numbered per keyring, so the plaintext size keeps
-`kms_aead.keyring`: without it, version 1 of every keyring would add up to one series. The
-duration histograms do not need it, and with their buckets they cost the most series, so the view
-above drops it from them. The view's `with_allowed_attribute_keys` needs the SDK's
-`spec_unstable_metrics_views` feature.
+every further one into one series with the attribute `otel.metric.overflow`, with no error. An
+alert per version then stops counting the versions past the limit. Check the limit of your SDK
+version, and raise it with `Stream::builder().with_cardinality_limit` in a view where the keyrings
+and their versions come near it. Key ids are numbered per keyring, so the plaintext size keeps
+`kms_aead.keyring`: without it, version 1 of every keyring would add up to one series. The duration
+histograms do not need it, and with their buckets they cost the most series, so the view above drops
+it from them. The view's `with_allowed_attribute_keys` needs the SDK's `spec_unstable_metrics_views`
+feature.

@@ -6,9 +6,9 @@ Randomised encryption gives a different cipher text every time, even for the sam
 deterministic algorithm gives equal cipher texts for equal values under one key and one AAD, so an
 encrypted column can be compared, joined or looked up by equality without decrypting it.
 
-This page specifies `DeterministicCipher` and what deterministic encryption leaks. To find a row by
-an encrypted value, read [Find a user by an encrypted email](./use-cases/equality-lookups.md) first.
-Under a keyring the same fields are in [Deterministic fields](./keyring/deterministic.md).
+To find a row by an encrypted value, read
+[Find a user by an encrypted email](./use-cases/equality-lookups.md) first. Under a keyring the same
+fields are in [Deterministic fields](./keyring/deterministic.md).
 
 The library provides AES-SIV (RFC 5297) with a 64-byte key, `DeterministicAlgorithm::Aes256Siv`. Its
 name for `FromStr` and `Display` is `aes-256-siv`. `DeterministicCipher` takes a backend, as
@@ -83,9 +83,9 @@ assert_eq!(decrypted, SecretValue::from("user@example.com"));
 # }
 ```
 
-An `Encrypted<T, Deterministic>` is Tink's output prefix, which names the key by its `KeyId`, and then
-the output of RFC 5297, which starts with its synthetic IV: the AES-SIV tag that is derived from the
-plaintext and the AAD, and that makes equal inputs give equal values. The layout is in
+An `Encrypted<T, Deterministic>` is Tink's output prefix, which names the key by its `KeyId`,
+followed by the output of RFC 5297. That output starts with the synthetic IV, the AES-SIV tag. It
+is derived from the plaintext and the AAD, so equal inputs give equal values. The layout is in
 [Formats of `Encrypted`](./formats/values.md#formats-of-encrypted). Tink, Google's cryptography
 library, and BigQuery read it with a keyset of that key, see [One fixed key](./one-fixed-key.md). Its
 equality compares in constant time, and its `Debug` prints only the length, since the bytes tell

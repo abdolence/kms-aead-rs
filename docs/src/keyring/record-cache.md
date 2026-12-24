@@ -4,10 +4,6 @@ Each `Keyring` keeps its record in the process, and the decrypted DEKs of its ve
 kms-aead's [DEK cache](../dek-caching.md). `encrypt`, `decrypt` and `beacon` read both, so the hot
 path calls neither the store nor the KMS.
 
-This page covers the options of the record cache, when a record is refreshed, and what a process
-does when the store fails, misbehaves or loses the record. Read it to set how fast a running
-process sees a change, and to know what an alert on the keyring's log lines means.
-
 ## Options
 
 `KeyringRegistryOptions` configures the record cache of every keyring a registry opens, and its
@@ -79,8 +75,8 @@ is `DecryptOnly`.
 ## When the store fails or misbehaves
 
 - A failed revalidation keeps the cached record in use, logs a `WARN` and is retried after
-  `reload_min_interval`. A process that logs it is one that misses every change until the store
-  answers again, so alert on it, see
+  `reload_min_interval`. A process that logs it misses every change until the store answers
+  again, so alert on it, see
   [Keyring events](../observability/spans-and-events.md#keyring-events);
 - a record gone from the store is taken as a shredded keyring, see
   [A record gone from the store](#a-record-gone-from-the-store);
@@ -98,7 +94,7 @@ is `DecryptOnly`.
   The process then keeps its record and logs an `ERROR` naming the first rule broken. `reload`
   and a write of a `KeyringAdmin` return `RecordRegressed` in that case.
 
-The last rule is the detection of a rewritten or restored record in a running process. A process
+The last rule detects a rewritten or restored record in a running process. A process
 that starts after such a write has no record to compare with and takes it.
 
 ## A record gone from the store
@@ -118,14 +114,14 @@ it as a shredded keyring:
   `KeyVersionDestroyed`, and `reload` with `RecordMissing`.
 
 The registry's next `open` of the id reads the store again. It fails with `RecordMissing`, or takes
-a record created since. Handles opened before stay on the destroyed record, and a handle on the
-destroyed record reads the store no more, also for an administrative call: `dangerously_shred()` repeated on it
-returns `Ok`, and every other call `RecordMissing`.
+a record created since. Handles opened before stay on the destroyed record and never read the store
+again, not even for an administrative call: `dangerously_shred()` repeated on one returns `Ok`, and
+every other call `RecordMissing`.
 
-How late the process sees the deletion is the bound of
+The process sees the deletion as late as any other change, see
 [how late a change is seen](#how-late-a-change-is-seen): within `reload_min_interval` of the
-signal with push, and once the cached record is older than `record_ttl` at the next call without. A
-process that makes no call keeps the plaintext DEK until the DEK cache drops it, see
+signal with push, and without push at the next call once the cached record is older than
+`record_ttl`. A process that makes no call keeps the plaintext DEK until the DEK cache drops it, see
 [DEK eviction](#dek-eviction).
 
 The deleted record stays the baseline of the id in the registry, for the checks of a held record:

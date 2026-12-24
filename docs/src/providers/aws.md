@@ -2,12 +2,13 @@
 
 Feature `aws-kms-encryption`, see [Cargo features](../features.md).
 
-`AwsKmsKeyRef` names the key by the AWS account and the key id, which is anything AWS KMS
-accepts: a key id, a key ARN, an alias name such as `alias/orders`, or an alias ARN.
+`AwsKmsProvider` encrypts DEKs with a key in AWS KMS. `AwsKmsKeyRef` names the key by the AWS
+account and the key id, which is anything AWS KMS accepts: a key id, a key ARN, an alias name such
+as `alias/orders`, or an alias ARN.
 
-This page specifies `AwsKmsProvider`. To compare it with the other KMS providers, read [Choose a
-provider and a backend](../getting-started/choosing.md#kms-providers). For the rights the
-applications and the administration need, read [Permissions: applications and
+To compare AWS KMS with the other KMS providers, read [Choose a provider and a
+backend](../getting-started/choosing.md#kms-providers). For the rights the applications and the
+administration need, read [Permissions: applications and
 administration](../production/permissions.md). For rotating the KEK, read [Rotate keys and
 re-encrypt values](../production/rotation.md).
 

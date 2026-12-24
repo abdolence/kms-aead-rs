@@ -1,9 +1,5 @@
 # Values and DEKs
 
-This page has the bytes of the values an application stores and of the DEKs that go with them:
-read it to parse, store or interoperate with an `Encrypted` value, an encrypted DEK or a beacon.
-The layouts of every kind of value are listed on [Formats](../formats.md).
-
 ## Formats of `Encrypted`
 
 Every value the library encrypts is an `Encrypted<T, F>`: the bytes of one layout, named by its
@@ -113,8 +109,9 @@ encrypted the DEK where the KMS needs one to decrypt:
 
 The Azure layout is the library's own: Key Vault decrypts only with the key version that encrypted,
 and no Tink client exists for Azure. For the same reason, the Key Vault encrypted DEK is the KMS
-ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it, not of the serialised DEK: AES key
-wrap, `A128KW` to `A256KW`, takes only multiples of 8 bytes, which no serialised DEK is. The local
+ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it, not of the
+serialised DEK. AES key wrap, `A128KW` to `A256KW`, takes only multiples of 8 bytes, which no
+serialised DEK is. The local
 KMS encrypts the DEK with AES-256-GCM under the KEK version, with its header up to the version as
 the AAD, so neither the id nor the version can be changed without the decryption failing.
 
@@ -150,10 +147,11 @@ the length of the bytes follows:
 | HMAC-SHA512, MAC key | `HmacKey` | `[0x1a][0x40][key: 64]` |
 
 A beacon key of HMAC-SHA256 is serialised as `[0x1a][0x20][key: 32]`, its 32 bytes in
-`key_value`, field 3 (tag `0x1a`), as in Tink's `HmacPrfKey` without its parameters: the bytes of a
-32-byte `AesGcmKey`. It is encrypted as a DEK is, raw under an Azure key. A MAC key of a keyring is
-serialised the same way, in field 3 and never in field 2 (tag `0x12`), since `[0x12][0x40][key: 64]` is byte for byte an AES-SIV key,
-see [MACs in a keyring](../signing.md#macs-in-a-keyring).
+`key_value`, field 3 (tag `0x1a`), as in Tink's `HmacPrfKey` without its parameters, which gives
+the same bytes as a 32-byte `AesGcmKey`. It is encrypted as a DEK is, raw under an Azure key. A MAC
+key of a keyring is serialised the same way, in field 3 and never in field 2 (tag `0x12`), since
+`[0x12][0x40][key: 64]` is byte for byte an AES-SIV key, see [MACs in a
+keyring](../signing.md#macs-in-a-keyring).
 
 `KmsAeadEnvelope::generate_encrypted_dek`, `generate_encrypted_deterministic_dek` and the
 `generate_encrypted_dek` of both ciphers and of `BeaconMac` encrypt their keys the same way. The
@@ -161,8 +159,8 @@ message does not name its type, and AES-256-GCM and AES-256-GCM-SIV keys are wri
 algorithm of the reader decides how the key is used, as in Tink.
 
 A decrypted DEK that is no serialised Tink key, or under an Azure key no raw DEK, fails with
-`INVALID_KEY_FORMAT`. An encrypted Tink keyset decrypts under the same KEK too, and this is what
-keeps it out of the DEK cache.
+`INVALID_KEY_FORMAT`. This check keeps an encrypted Tink keyset, which decrypts under the same KEK
+too, out of the DEK cache.
 
 ## DEKs encrypted with a public key
 
@@ -203,7 +201,7 @@ How each KMS decrypts the block:
 | Vault Transit | `decrypt` on the key with `ciphertext` `vault:v<version>:` and the standard base64 of the block, `padding_scheme` `oaep` and `hash_algorithm` `sha2-256` |
 | Local KMS | RSA-OAEP decryption with the version's private key |
 
-None of the four KMS decryptions takes a label or an AAD. What binds a value to its place is its own
+None of the four KMS decryptions takes a label or an AAD. A value is bound to its place by its own
 AAD.
 
 ## Beacons

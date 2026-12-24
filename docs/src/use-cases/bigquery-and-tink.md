@@ -3,7 +3,8 @@
 An analyst needs a column that the application encrypted, in a BigQuery query, or a service in Java
 or Python needs to read values a Rust service wrote. Values the library writes are in the formats
 of Tink, Google's cryptography library, so Tink in another language and BigQuery's SQL read them,
-given the keys. Three routes lead there, and they differ in what the reader needs and in whether the key rotates:
+given the keys. There are three routes, and they differ in what the reader needs and in whether the
+key rotates:
 
 | | Envelope values | One fixed key | Keyring |
 |---|---|---|---|

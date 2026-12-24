@@ -4,7 +4,7 @@
 built with, and encrypts the DEKs with the KEK of its provider. A call that makes no KMS call is not
 `async`, and every call opens one `DEBUG` span, see [Spans and events](./observability/spans-and-events.md).
 
-This page specifies the calls of `KmsAeadEnvelope`. To encrypt the columns of a table, read
+To encrypt the columns of a table, read
 [Encrypt personal data and secrets in your database](./use-cases/encrypt-fields.md). To make fewer
 KMS calls, read [Cut KMS calls with a DEK cache and DEK reuse](./use-cases/fewer-kms-calls.md). To
 rotate the KEK, read [Rotate keys and re-encrypt values](./production/rotation.md).

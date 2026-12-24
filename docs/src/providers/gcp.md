@@ -3,13 +3,13 @@
 Feature `gcp-kms-encryption`, or `gcp-kms-encryption-webpki` for the bundled WebPKI roots, see
 [Cargo features](../features.md).
 
-`GcpKmsKeyRef` names a CryptoKey by its project, location, key ring and key. The provider encrypts
-under the primary version of the key, and each encrypted DEK records the version that encrypted it,
-so DEKs encrypted before a rotation still decrypt afterwards.
+`GcpKmsKeyRef` names a CryptoKey by its project, location, key ring and key. `GcpKmsProvider`
+encrypts under the primary version of the key, and each encrypted DEK records the version that
+encrypted it, so DEKs encrypted before a rotation still decrypt afterwards.
 
-This page specifies `GcpKmsProvider`. To compare it with the other KMS providers, read [Choose a
-provider and a backend](../getting-started/choosing.md#kms-providers). For the rights the
-applications and the administration need, read [Permissions: applications and
+To compare Google Cloud KMS with the other KMS providers, read [Choose a provider and a
+backend](../getting-started/choosing.md#kms-providers). For the rights the applications and the
+administration need, read [Permissions: applications and
 administration](../production/permissions.md). For rotating the KEK, read [Rotate keys and
 re-encrypt values](../production/rotation.md).
 
@@ -184,7 +184,8 @@ at the HSM protection level signs with P-256.
   `digestCrc32c`;
 - a response fails with `SIGNATURE_ENCODING` when `verifiedDataCrc32c` or `verifiedDigestCrc32c` is
   false, when `signatureCrc32c` is missing or does not match the signature, or when the signature
-  is not 64 bytes (Ed25519) or strict DER (P-256), which is converted to `r || s` (the two 32-byte integers of an ECDSA signature, one after the other). A `name` other
+  is not 64 bytes (Ed25519) or strict DER (P-256). A DER signature is converted to `r || s` (the
+  two 32-byte integers of an ECDSA signature, one after the other). A `name` other
   than the configured version fails with `SIGNING_KEY_MISMATCH`;
 - `verifying_key` sends `GetPublicKey` and parses `pem`. A key of another `algorithm` than the
   configured one fails with `SIGNING_ALGORITHM_MISMATCH`, and a `pem` that does not parse with

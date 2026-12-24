@@ -1,6 +1,6 @@
 # Migrating from 0.29
 
-This guide moves a build from 0.29 to 0.30. To reach a later release, apply the guides after it in
+A build on 0.29 moves to 0.30 first, and from there to a later release through the later guides in
 order, starting with [Migrating from 0.30](./migrating-from-0.30.md).
 
 0.30 replaces the ring-only API with a choice of crypto backends, adds store-less DEK reuse, the DEK
@@ -21,7 +21,7 @@ Eight changes break a build against 0.29:
 - [the default algorithm](#default-algorithm) is AES-256-GCM, not ChaCha20-Poly1305;
 - [values written by 0.29 and earlier](#old-values) read only with `legacy-formats`, up to 0.33.
 
-0.30 also adds what 0.29 had no counterpart for, so nothing below maps to it:
+0.30 also adds features that 0.29 had no counterpart for, so nothing below maps to them:
 
 - typed fields: `Encrypted<T, F>` takes any type that implements `Plaintext`, such as an
   application newtype, where the tables below name `SecretValue`, see
@@ -102,7 +102,7 @@ HashiCorp Vault Transit types have the `Hc` prefix:
 
 `AeadEncryption` and `KmsAeadEnvelopeEncryption` are gone. Their methods are inherent methods of
 `AeadCipher` and `KmsAeadEnvelope`, so delete the trait imports. The AAD is any
-`&(impl AsRef<[u8]> + ?Sized)`, like 0.29's `Aad: AsRef<[u8]>`, so `&aad` still compiles, and the
+`&(impl AsRef<[u8]> + ?Sized)`, like 0.29's `Aad: AsRef<[u8]>`, so `&aad` still compiles. The
 calls that make no KMS call are not `async`:
 
 | 0.29 | 0.30 |
@@ -272,7 +272,7 @@ In 0.30 to 0.33, `legacy-formats` reads them:
   raw encrypted DEKs.
 
 Without the feature, those releases fail with `KmsAeadError::LegacyFormat`, the code
-`LEGACY_FORMAT`, and with the feature, the first read of each layout in a process logs one `WARN`
+`LEGACY_FORMAT`. With the feature, the first read of each layout in a process logs one `WARN`
 event that names the upgrade methods.
 
 ## Upgrading stored values
@@ -287,7 +287,7 @@ change:
 
 Each decrypts the DEK with the provider, without the DEK cache, and encrypts it again as a
 serialised Tink key when it was in an older layout: one KMS call for a current value, two for an old
-one. A value in Tink's framing needs the decryption to be told from the 32-bit layout before 0.24.0.
+one. Telling a value in Tink's framing from the 32-bit layout before 0.24.0 takes that decryption.
 The AEAD bytes stay as they are.
 
 An upgraded DEK is encrypted under the KEK's current version, so the upgrade also does what
@@ -296,14 +296,14 @@ An upgraded DEK is encrypted under the KEK's current version, so the upgrade als
 Those two refuse a layout of 0.29 or earlier with `LEGACY_FORMAT`, so a sweep after a KEK rotation
 upgrades a value in an old layout and re-encrypts the DEK of a value in Tink's format.
 
-The envelope's algorithm is the one the values were encrypted with: ChaCha20-Poly1305 for values
-that 0.29 and earlier encrypted under their default. A raw DEK does not record its algorithm, and
-the encrypted DEK of the upgrade records it as a Tink key type, so `upgrade_legacy_value` takes the
-value's AAD and decrypts the value before it writes anything. Under another algorithm or another AAD
-it fails with `DECRYPT`. `upgrade_legacy_encrypted_dek` has no value to decrypt, so it records the
-envelope's algorithm for any key of its length. Be aware not to upgrade a DEK stored apart under
-another algorithm than its values were encrypted with: use `upgrade_legacy_value` wherever the
-values are at hand.
+Configure the envelope with the algorithm the values were encrypted with: ChaCha20-Poly1305 for
+values that 0.29 and earlier encrypted under their default. A raw DEK does not record its algorithm,
+and the encrypted DEK of the upgrade records it as a Tink key type. `upgrade_legacy_value` therefore
+takes the value's AAD and decrypts the value before it writes anything. Under another algorithm or
+another AAD it fails with `DECRYPT`. `upgrade_legacy_encrypted_dek` has no value to decrypt, so it
+records the envelope's algorithm for any key of its length. Be aware not to upgrade a DEK stored
+apart under another algorithm than its values were encrypted with: use `upgrade_legacy_value`
+wherever the values are at hand.
 
 A sweep over stored rows, on kms-aead 0.33 with `legacy-formats`:
 

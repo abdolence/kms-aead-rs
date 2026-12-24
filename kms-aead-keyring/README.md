@@ -9,8 +9,8 @@ is a data encryption key encrypted by a KEK in a KMS.
 
 The library provides:
 
-- values in Tink's wire format, with a 4-byte key id instead of an encrypted DEK, which Tink and
-  BigQuery read too;
+- values in Tink's wire format, which Tink and BigQuery read too, with a 4-byte key id instead of
+  an encrypted DEK;
 - no KMS encryption on write, and one KMS decryption per key version per DEK cache TTL, on
   write and read;
 - staged rotation, retirement, destruction and a compromised flag every process sees;
@@ -21,9 +21,9 @@ The library provides:
   support, and an AAD that binds a value to its row;
 - deterministic fields for equality queries, across rotations;
 - beacons, blind indexes for lookups of randomised fields;
-- sweeps that re-encrypt stored values, finding the records to visit, and the records under any one
-  key version, such as a compromised one, with one range query on a 5-byte encryption marker, and
-  the migration from kms-aead's envelope values.
+- sweeps that re-encrypt stored values. One range query on a 5-byte encryption marker finds the
+  records to visit, and one finds the records under any one key version, such as a compromised one;
+- the migration from kms-aead's envelope values.
 
 Documentation: the [keyring chapters](https://kms-aead-rust.abdolence.dev/keyring.html) of the
 book, and the [API docs](https://docs.rs/kms-aead-keyring).

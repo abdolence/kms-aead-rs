@@ -12,9 +12,9 @@ kms-aead builds one only when the application calls one of its constructors; no 
 back to it. Each constructor logs one `INFO` event naming the KEK id, its versions and where
 each version came from (`ephemeral`, `file`, `env` or `secret`), never the key.
 
-This page specifies `LocalKmsProvider` and the local signing and asymmetric providers. To compare
-them with the cloud KMS providers, read [Choose a provider and a backend](../getting-started/choosing.md#kms-providers).
-To run an application and its tests without a cloud account, read [Develop and test without a
+To compare the local providers, signing and asymmetric ones included, with the cloud KMS providers,
+read [Choose a provider and a backend](../getting-started/choosing.md#kms-providers). To run an
+application and its tests without a cloud account, read [Develop and test without a
 cloud](../getting-started/local-development.md). The first example is in [Tests and
 development](#tests-and-development).
 
@@ -216,11 +216,11 @@ let provider = LocalKmsProvider::<Ring>::new(
 A version that is not in the list fails `with_encrypting_version` with `LOCAL_KEK_VERSIONS`.
 
 Then sweep, see
-[Re-encrypt DEKs after a KEK rotation](../production/reencrypt-deks.md),
-and check with a provider that lists the new version alone, before the deploy that drops the old
-version, so that a DEK the sweep missed fails the check and no read in the application. Dropping
-the old version from the list disables it, and listing it again restores it. Destroying it means
-destroying every copy of its material, backups included.
+[Re-encrypt DEKs after a KEK rotation](../production/reencrypt-deks.md).
+Before the deploy that drops the old version, check with a provider that lists the new version
+alone. A DEK the sweep missed then fails the check, before any read in the application fails on it.
+Dropping the old version from the list disables it, and listing it again restores it. Destroying it
+means destroying every copy of its material, backups included.
 
 ### Rolling back a rotation
 

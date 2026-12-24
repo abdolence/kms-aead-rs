@@ -1,10 +1,5 @@
 # Streamed values
 
-This page has the layouts written by the stream encryptors of kms-aead and kms-aead-keyring, and the
-arithmetic of a range read. Read it to parse a streamed value without the library, or to fetch a
-byte range of one from a store. The layouts of every kind of value are listed on
-[Formats](../formats.md).
-
 A streamed value is a header and chunks. Every length is in bytes and integers are big-endian. The
 prefixed form, the one of `AeadCipher::stream_encryptor` and of the keyring:
 
@@ -93,8 +88,8 @@ L = body - 16 × n
 ```
 
 A value holds at most 2^38 chunks, 4 PiB less one byte of plaintext. The refusals are
-`STREAM_LENGTH`. `Z` is what the store reports: until the final chunk has been decrypted, `L` is the
-store's word. A reader that reads the value to its end needs no `Z`: the bytes after the last full
+`STREAM_LENGTH`. `Z` is what the store reports, so until the final chunk has been decrypted, `L` is
+unauthenticated. A reader that reads the value to its end needs no `Z`: the bytes after the last full
 chunk are the final chunk, and the rules above hold for the length it read.
 
 For a plaintext range `[a, b)` with `a <= b <= L`, the chunks to decrypt and the bytes to fetch are

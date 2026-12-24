@@ -1,21 +1,20 @@
 # Key versions and lifecycle
 
-This page covers the keyring record, the states of a key version, staged rotation, compromised
-versions and shredding. Read it before building an administrative job or interpreting a version's
-state; the step-by-step procedures are in [Rotate keys and re-encrypt values](../production/rotation.md).
+Each key version of a keyring has a state, which the lifecycle calls of the administration change.
+The step-by-step procedures are in [Rotate keys and re-encrypt values](../production/rotation.md).
 
 ## The record
 
 A keyring record holds:
 
 - the keyring id, the scope it encrypts for: 1 to 128 ASCII alphanumerics, `-`, `_` and `.`,
-  except `.` and `..` and ids that start and end with `__`. Such an id is a Firestore document
-  id, a PostgreSQL key, a part of a GCS object name or an S3 object key, and a BigQuery string
-  without escaping. It is an identifier, not a secret, and appears in spans and errors;
+  except `.` and `..` and ids that start and end with `__`. Such an id is valid as a Firestore
+  document id, a PostgreSQL key, a part of a GCS object name or an S3 object key, and a BigQuery
+  string without escaping. It is an identifier, not a secret, and appears in spans and errors;
 - the KEK of the provider the keyring was created with;
 - the algorithms new versions use, one per purpose;
-- the re-encryption epoch, which every write that makes a version active moves on by one, and which
-  the application stores beside its records as an `EncryptionMarker`, see
+- the re-encryption epoch. Every write that makes a version active moves it on by one, and the
+  application stores it beside its records as an `EncryptionMarker`, see
   [Sweeps](../production/sweeps.md);
 - every key version ever created, in creation order, each with its encrypted DEK, its state and,
   once it was active, its re-encryption range: the markers of the records encrypted under it, see
@@ -27,8 +26,8 @@ for the document and the rules every read checks. A record that breaks one fails
 
 The `kek` field is informational: it catches a keyring opened with the wrong provider, with
 `KekMismatch`, and is no security control, since a writer of the record sets it as freely as any
-other field. What refuses a DEK encrypted under another KEK is the KMS, since every decryption names
-the configured KEK.
+other field. The KMS refuses a DEK encrypted under another KEK, since every decryption names the
+configured KEK.
 
 `Keyring::record()` returns the cached record, to inspect versions and states, such as
 `record.pending(Purpose::Randomized)` for the version a rotation staged. An administrative job
@@ -111,9 +110,9 @@ version, its state and the `Transition`:
   value. `destroy` it instead.
 
 Each call reads the record, applies the change and writes it with a compare-and-swap, a write
-that succeeds only if the record is still at the revision the call read, reading
-again after a conflict up to `KeyringOptions::cas_retries` times,
-`KeyringOptions::DEFAULT_CAS_RETRIES` by default, before `RecordConflict`.
+that succeeds only if the record is still at the revision the call read. After a
+conflict the call reads again, up to `KeyringOptions::cas_retries` times
+(`KeyringOptions::DEFAULT_CAS_RETRIES` by default), and then fails with `RecordConflict`.
 
 States move forward only: nothing returns to `Pending`, and `Pending` moves only to `Active` or
 `Destroyed`. A running process refuses a record that moves a version or the re-encryption epoch
@@ -142,8 +141,8 @@ that long and call it again. The guard covers healthy processes only. `promote_n
 fleet known to have refreshed since the rotation, such as one restarted since, and for a
 compromise that cannot wait.
 
-The guard waits the `record_ttl` of the registry the `KeyringAdmin` was opened from. Nothing in the
-record carries the TTL the other processes run with, so the administrative job's registry needs
+The guard waits the `record_ttl` of the registry the `KeyringAdmin` was opened from. The record does
+not hold the TTL the other processes run with, so the administrative job's registry needs
 the longest `record_ttl` in the fleet. The guard also compares this host's clock with the
 `staged_at()` the staging host's clock wrote, and a skew between the two clocks shortens or
 lengthens the wait by as much.
@@ -151,7 +150,7 @@ lengthens the wait by as much.
 An instance that has not seen the version when it reads a value under it treats the key id as
 unknown and reloads its record once, at most once per `reload_min_interval`. When the store
 answers, the read succeeds after the reload; when it does not, the read fails with
-`KeyVersionUnknown`. The wait before `promote` is what keeps that path rare.
+`KeyVersionUnknown`. The wait before `promote` keeps that path rare.
 
 ```rust
 use std::sync::Arc;
@@ -212,9 +211,10 @@ stays pending, to be promoted or destroyed as planned.
 The replacement needs a new DEK encrypted. When the KMS cannot encrypt it, in an outage or without
 the encrypt right, the flag is written alone, a `WARN` is logged, and the call returns `Ok(None)`:
 the purpose then has no active version, and `encrypt` fails with `NoActiveVersion` until a version
-is promoted. Once the KMS answers, `rotate` and `promote_now` restore one, or `promote_now` on the
-pending version if the purpose has one: `promote` would refuse with `PromotionTooEarly` for up to
-`record_ttl` from the staging. A compromised flag is never held back by the KMS.
+is promoted. Once the KMS answers, `rotate` and `promote_now` restore one. If the purpose has a
+pending version, call `promote_now` on it instead. In both cases `promote` would refuse with
+`PromotionTooEarly` for up to `record_ttl` from the staging. A compromised flag is never held back
+by the KMS.
 
 `destroy` and `dangerously_destroy_all_versions` remove encrypted DEKs from this record only. A
 backup of the record still holds them, and a keyset exported while the version decrypted holds its
@@ -224,11 +224,11 @@ see
 
 ## Shredding a keyring
 
-`dangerously_shred()` is the call for a keyring whose values must become unreadable under a KEK that
-other keyrings share. It destroys every version in one write, as `dangerously_destroy_all_versions`
-does, signed as every lifecycle write is, then deletes the record from the store at the revision
-that write left. The rules of the two steps, the retry of a shred that failed, and the copies a
-store keeps beyond its API are in [Shredding a tenant with
+`dangerously_shred()` is the call for a keyring whose KEK other keyrings share, when its values must
+become unreadable. It destroys every version in one write, as `dangerously_destroy_all_versions`
+does, then deletes the record from the store at the revision that write left. The destroying write
+follows the record-signing rules of every lifecycle write. The rules of the two steps, the retry of
+a shred that failed, and the copies a store keeps beyond its API are in [Shredding a tenant with
 `dangerously_shred()`](../use-cases/erase-a-tenant.md#shredding-a-tenant-with-dangerously_shred).
 
 ```rust,no_run

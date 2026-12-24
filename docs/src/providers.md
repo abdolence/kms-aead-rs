@@ -16,7 +16,7 @@ Every provider has a page with the same sections, in this order: configuration, 
 permissions; key versions and rotation; asymmetric KEKs; signing; limits; and errors. A section
 that a provider does not support says so.
 
-This page specifies what the providers share. To pick one, read [Choose a provider and a
+To pick a provider, read [Choose a provider and a
 backend](./getting-started/choosing.md#kms-providers). For the rights the applications and the
 administration need, read [Permissions: applications and
 administration](./production/permissions.md). For rotating the KEK, read [Rotate keys and re-encrypt

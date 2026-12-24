@@ -98,7 +98,7 @@ needs a backend feature next to it, and most names changed. See the
 [Migrating from 0.29](https://kms-aead-rust.abdolence.dev/migrating-from-0.29.html).
 
 0.30 writes Tink's KMS envelope format for every provider. Values written by 0.29 and earlier are
-read, and rewritten in the new format, only by 0.30 to 0.33, and later releases refuse them, see
+read, and rewritten in the new format, only by 0.30 to 0.33. Later releases refuse them, see
 [Old values](https://kms-aead-rust.abdolence.dev/migrating-from-0.29.html#old-values).
 
 The default algorithm is AES-256-GCM instead of ChaCha20-Poly1305, so an envelope that reads

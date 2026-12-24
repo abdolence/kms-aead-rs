@@ -1,7 +1,7 @@
 # Develop and test without a cloud
 
 The local KMS, the memory store and local servers for the other stores run the same code paths as
-production, with no cloud account. What each one keeps, and for how long, decides where it fits.
+production, with no cloud account. Where each one fits depends on what it keeps and for how long.
 
 | Piece | For | Keeps its keys |
 |---|---|---|

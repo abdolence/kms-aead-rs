@@ -1,9 +1,8 @@
 # Encrypted fields and AAD
 
-This page covers the encrypted value a keyring produces, how to keep it in an application record,
-and how the keyring builds the additional authenticated data (AAD) that binds a value to its field
-and row. Read it when you model the encrypted fields of an application; the end-to-end walkthrough
-is [Encrypt personal data and secrets in your database](../use-cases/encrypt-fields.md).
+By default the keyring builds the additional authenticated data (AAD) of a value from its field and,
+for a randomised value, its row. The end-to-end walkthrough is [Encrypt personal data and secrets in
+your database](../use-cases/encrypt-fields.md).
 
 ## Encrypted values
 
@@ -230,9 +229,9 @@ AAD:
   `CONCAT('user/', u.id, '/email/tenant-7')`;
 - `FieldSpec::custom_aad(bytes)` takes any bytes, with no structure, in place of the default AAD.
   It gives up field binding and row binding, unless the bytes name the field and the row
-  themselves, and BigQuery readability: on a field declared with `Interop::BigQuery` it fails with
-  `KeyringError::CustomAadUnsupported`, since SQL cannot rebuild such bytes. On a Tink field or a
-  field without interop it keeps the field's algorithm and KEK checks.
+  themselves. It also gives up BigQuery readability: on a field declared with `Interop::BigQuery` it
+  fails with `KeyringError::CustomAadUnsupported`, since SQL cannot rebuild such bytes. On a Tink
+  field or a field without interop it keeps the field's algorithm and KEK checks.
 
 ```rust
 use kms_aead::backends::Ring;

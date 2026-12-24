@@ -8,10 +8,8 @@ shows nothing scanned. A run that stops part-way or fails on some records needs 
 next run's marker query returns exactly the records it did not write. Retiring the old version is
 a separate step of the administrative job, see [Retiring the old version](#retiring-the-old-version).
 
-This page covers the mechanism every store shares: the encryption marker, the queries for the
-records behind and under a version, re-encrypting a value, running the job, retiring the old
-version and the trust of re-encrypted values. Read it before the page of your store, which holds
-that store's schema, queries and example; the rotation procedure that calls a sweep is
+The mechanism is the same for every store. Each store has a page with its schema, its queries and
+an example, see [Sweeps by store](#sweeps-by-store). The rotation procedure that calls a sweep is
 [Rotate keys and re-encrypt values](./rotation.md).
 
 ## The encryption marker
@@ -169,12 +167,12 @@ How such a failure ends:
 - a key id the reloaded record lacks too fails with `KeyVersionUnknown`.
 
 A beacon cannot be re-encrypted: it is a MAC of the plaintext.
-`encryptor.is_current(beacon.key_id())` applies the same rule to it: `true` under the active beacon
-version of the encryptor's record, and the beacon stays as it is; `false` under an older one, and
-the field is read with `decrypt_with_trust`, whose plaintext gives both the value under the active
-version, through the encryptor's `encrypt`, and the beacon under the active beacon version, through
-its `beacon(field, &plaintext)`; and `EncryptorOutdated` under a version newer than the encryptor's
-record.
+`encryptor.is_current(beacon.key_id())` applies the same rule to it. It returns `true` under the
+active beacon version of the encryptor's record, and the beacon stays as it is. It returns `false`
+under an older one. The field is then read with `decrypt_with_trust`, and the plaintext gives both
+the value under the active version, through the encryptor's `encrypt`, and the beacon under the
+active beacon version, through its `beacon(field, &plaintext)`. Under a version newer than the
+encryptor's record `is_current` fails with `EncryptorOutdated`.
 
 When nothing needs a re-encryption, the write still stores the encryptor's marker, conditional on
 the record as the sweep read it, and the re-encryption returns `ReencryptOutcome::Skipped`.
@@ -185,8 +183,8 @@ the record as the sweep read it, and the re-encryption returns `ReencryptOutcome
 `concurrency` in flight, and counts what happened. `sweep::reencrypt_records_batched` cuts the same stream into
 batches, re-encrypted and written back one batch per call, as `BatchedSweepOptions` sets: 100
 candidates a batch and 4 batches in flight by default, `DEFAULT_BATCH_SIZE` and
-`DEFAULT_CONCURRENCY`. The stream returns each candidate as a `Result`, so that the query that finds
-them can fail into the report rather than end the sweep in silence. A sweep is data plane: it takes
+`DEFAULT_CONCURRENCY`. The stream returns each candidate as a `Result`, so that a failure of the
+query that finds them is counted in the report. A sweep is data plane: it takes
 a `Keyring` and needs the application's rights only, since a re-encryption encrypts under a DEK the
 record already holds. The rotation before it and the `retire` after it are the administrative job's,
 on a `KeyringAdmin`. Here over an in-memory table, with both in one process:
@@ -331,7 +329,7 @@ The `SweepReport` counts every candidate once in `scanned`, and once more in `re
 
 A failure does not stop the sweep. A stream whose query cannot go on returns its error and ends. A
 re-encryption that fails with `EncryptorOutdated` is a failure of the second row: a process with a
-newer record rewrote the record after the query returned it, and the next run's query no longer
+newer record rewrote the record after the query returned it. The next run's query no longer
 returns it, because the process that encrypted it stamped a newer marker. A value under a version
 the store's record itself holds as pending fails in every run instead, see above. The events are in
 [Keyring events](../observability/spans-and-events.md#keyring-events).
@@ -344,7 +342,7 @@ The stream returns `Result<T, E>` and the re-encryption `Result<ReencryptOutcome
 application's own error type, any type that implements `Display`. The keyring's calls inside it
 return a `KeyringError`, and a `From` impl on the application's error lets `?` convert it, as the
 examples on [Firestore](./sweeps/firestore.md), [PostgreSQL](./sweeps/postgres.md) and
-[BigQuery](./sweeps/bigquery.md) do with an error of their data store; a re-encryption with no
+[BigQuery](./sweeps/bigquery.md) do with an error of their data store. A re-encryption with no
 errors of its own returns `KeyringResult<ReencryptOutcome>`, as above. The error's `Display` is the
 application's text and goes to the log as it is, so it carries no value, secret or personal data.
 The report counts failures and keeps no error: an application that wants the errors themselves
@@ -383,7 +381,7 @@ destroys it, on its `KeyringAdmin`:
    back.
 
 `destroy` removes the encrypted DEK from the record only. A backup of the record still holds it, and
-so does every copy of a keyset exported while the version decrypted, both decrypted by the KMS as
+so does every copy of a keyset exported while the version decrypted. The KMS decrypts both as
 long as the KEK version that encrypted them exists, see
 [What survives a shred](../use-cases/erase-a-tenant.md#what-survives-a-shred).
 `dangerously_shred()` destroys every version and deletes the record, with the same copies left

@@ -79,8 +79,8 @@ store, and says nothing about which service wrote them.
 ## Rotation
 
 A MAC version rotates and retires like the others, see [Rotate keys and re-encrypt
-values](../production/rotation.md). A sweep re-encrypts `Encrypted` fields and does not touch MACs, and a value
-under a retired version fails with `KEY_VERSION_RETIRED`. Authenticate the payloads that still
+values](../production/rotation.md). A sweep re-encrypts `Encrypted` fields and does not touch MACs.
+A value under a retired version fails with `KEY_VERSION_RETIRED`. Authenticate the payloads that still
 matter again under the active version before retiring the old one. Messages that are consumed within
 minutes, such as a queue's, need no such pass: wait for them to drain.
 
@@ -96,7 +96,8 @@ services:
 | Cost | an HMAC in process | one KMS call to sign, none to verify |
 
 A webhook your customers verify, a release, and a record whose writer must be told apart from its
-readers are signatures. See [Publish a rate sheet or a release anyone can verify](./publish-verifiable.md), and
+readers need a signature. See
+[Publish a rate sheet or a release anyone can verify](./publish-verifiable.md), and
 [Protect the keyring record](../production/signed-records.md) for the keyring's own record.
 
 ## What to watch for

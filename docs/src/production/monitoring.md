@@ -1,13 +1,11 @@
 # Monitoring and alerts
 
-The catalogue of what to alert on in production, then the alerts for the volume of values under a
-key version and for the two rotations.
-
 ## What to alert on
 
-The events are logged through tracing, see [Keyring events](../observability/spans-and-events.md#keyring-events)
-and [Events](../observability/spans-and-events.md#events), and the metrics need the `opentelemetry` feature, see
-[Metrics](../observability/metrics.md#metrics).
+The library's events are logged through tracing, see
+[Keyring events](../observability/spans-and-events.md#keyring-events) and
+[Events](../observability/spans-and-events.md#events), and the metrics need the `opentelemetry`
+feature, see [Metrics](../observability/metrics.md#metrics).
 
 ### The keyring record
 
@@ -70,9 +68,9 @@ Without a keyring, the rows of kms-aead apply: `error.type` on `kms_aead.operati
 With the `opentelemetry` feature, the keyring records the plaintext size of each value it encrypts
 under each version, see [Metrics](../observability/metrics.md#metrics): the histogram's count is the
 values, and its sum their bytes. Each process records its own, and the alert sums them across the
-fleet. Here at half of the bounds of a version, 2^32 values ([Nonces](../security.md#nonces)) and
-2^38 bytes ([Data volume](../security.md#data-volume)), in PromQL over the Prometheus export, with
-the range covering the version's life:
+fleet. The alerts below fire at half of the bounds of a version, 2^32 values
+([Nonces](../security.md#nonces)) and 2^38 bytes ([Data volume](../security.md#data-volume)). They
+are PromQL over the Prometheus export, and their range covers the version's life:
 
 ```promql
 sum by (kms_aead_keyring, kms_aead_key_id) (

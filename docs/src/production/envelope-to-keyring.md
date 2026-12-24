@@ -4,7 +4,7 @@ An application that encrypted fields with `KmsAeadEnvelope` can move them to a k
 needs central rotation and retirement of keys, or BigQuery and Tink reads across rotations, see
 [Keyring and field encryption](../keyring.md). The values that `KmsAeadEnvelope` wrote, per call or
 store-less, move to keyring values in five steps. An `EncryptionMarker` is the 5 bytes a record
-stores beside its encrypted fields to name the key versions they are under, `0x01` and an epoch
+stores beside its encrypted fields to name the key versions they are under: `0x01` and an epoch
 that counts re-encryptions, see [The encryption marker](./sweeps.md#the-encryption-marker):
 
 1. the model gains `encryption_marker: EncryptionMarker`, and every record without one reads as

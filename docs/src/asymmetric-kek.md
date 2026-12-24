@@ -8,13 +8,12 @@ through the KMS, which checks its permission and logs the call.
 Use one for producers that may encrypt and must never decrypt: a service that writes records it
 does not read back, a batch job that fills a table, a process outside the KMS's reach. The library
 encrypts DEKs with RSA-OAEP (RSA encryption with Optimal Asymmetric Encryption Padding, RFC 8017),
-SHA-256 and an empty label, `AsymmetricKekAlgorithm::RsaOaepSha256`, on RSA keys of 3072 bits for a
-new key; 2048 and 4096 are accepted, and 2048 is deprecated. Cloud KMS, AWS KMS, Azure Key Vault,
-Vault Transit and the local KMS decrypt it.
+SHA-256 and an empty label, `AsymmetricKekAlgorithm::RsaOaepSha256`. Create a new RSA key with 3072
+bits; 2048 and 4096 are accepted, and 2048 is deprecated. Cloud KMS, AWS KMS, Azure Key Vault, Vault
+Transit and the local KMS decrypt it.
 
-This page specifies the keys, the three sides of a deployment, the public key and what the
-compile-time guarantee covers. To build a deployment that accepts data from producers that cannot
-read it back, read [Accept data from partners and devices that cannot read it
+To build a deployment that accepts data from producers that cannot read it back, read
+[Accept data from partners and devices that cannot read it
 back](./use-cases/write-only-producers.md) first. A keyring under an asymmetric KEK needs signed
 records, see [Protect the keyring record](./production/signed-records.md).
 
@@ -43,12 +42,12 @@ A deployment has three sides:
 | Application, or any reader | a KMS provider | asymmetric decrypt on the key | `KmsAeadEnvelope::decrypt`, or a `Keyring` |
 | Administration | the public key and a KMS provider, in an `AsymmetricKekProvider` | asymmetric decrypt, and read of the public key | the `KeyringAdmin` calls and the re-encryptions |
 
-The readers keep the providers they have. A provider tells a DEK that a public key encrypted from
-one the KMS encrypted by its first byte, and decrypts both. The producer is
+The readers keep the providers they have. A provider decrypts both kinds of DEK, those a public key
+encrypted and those the KMS encrypted, and tells them apart by the first byte. The producer is
 an envelope writer and encrypts randomised values only: a beacon and a deterministic value both need
 a key's plaintext, which only a reader decrypts. A keyring never has a producer, since encrypting
-under a keyring version needs the version's plaintext DEK. What an asymmetric KEK changes in a
-keyring is who encrypts new versions' DEKs, the administration with the public key.
+under a keyring version needs the version's plaintext DEK. In a keyring, an asymmetric KEK changes
+who encrypts the DEKs of new versions: the administration does, with the public key.
 
 ```rust
 use kms_aead::backends::AwsLc;
@@ -140,8 +139,8 @@ Every call that decrypts a DEK or a value requires the second: `decrypt`, the
 `*_with_encrypted_dek` calls, `beacon`, `reencrypt_dek`, `DekCache::with_dek` and every keyring. Over
 a producer none of them compiles, so an encrypt-only deployment holds whatever its IAM policy says.
 
-The guarantee covers the producer's calls into the library. A DEK that `generate_encrypted_dek`
-returns is in the producer's hands, and it decrypts its own writes with it through
+The guarantee covers the producer's calls into the library. The producer holds the DEK that
+`generate_encrypted_dek` returns, and can decrypt its own writes with it through
 `AeadCipher::decrypt_bare`. Other code in the process is outside the guarantee: a type of the
 application's own that implements `KmsAeadDecryptionProvider` under the producer's `KekRef` is
 served from the producer's DEK cache, and whoever reads the process's memory reads the cached keys.
@@ -159,9 +158,9 @@ A store writer who does so makes every application decrypt it, and the values en
 version are the writer's to read. The control is a signed record, see [Signing the keyring
 record](./signing.md#signing-the-keyring-record). Run every keyring under an asymmetric KEK with
 `RecordSignaturePolicy::Required` on every application, and turn it on before the first DEK a public
-key encrypts. Under any other mode a registry that loads a record holding a DEK encrypted with a
-public key logs a `WARN` and decrypts it, and so does a `NoRecordSigner` admin whose provider is
-asymmetric when it is built.
+key encrypts. Under any other mode, a registry that loads a record holding a DEK encrypted with a
+public key logs a `WARN` and still decrypts it. A `NoRecordSigner` admin whose provider is
+asymmetric also logs a `WARN`, when it is built.
 
 A keyring under an asymmetric KEK exports no BigQuery and no Tink keyset, since both readers
 decrypt the keyset with their KMS client's symmetric decryption. `export_bigquery_keyset`,
@@ -212,8 +211,8 @@ changes:
   arrives through, pin the fingerprint and test one value;
 - anyone with the public key makes the readers pay for decryptions: a made-up encrypted DEK costs
   the reader one asymmetric KMS decryption;
-- the header of the encrypted DEK is not authenticated. A change makes the decryption fail and makes
-  no value decrypt;
+- the header of the encrypted DEK is not authenticated. A changed header fails the decryption, and
+  cannot make a value decrypt;
 - RSA is not quantum-safe. An encrypted DEK kept in a record, a value or a backup decrypts for
   whoever later runs a cryptographically relevant quantum computer against the public key. Data
   whose confidentiality must outlast RSA stays under a symmetric KEK until a supported KMS

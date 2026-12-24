@@ -1,15 +1,12 @@
 # Spans and events
 
-This page has the spans and events of kms-aead and kms-aead-keyring, and the fields of each span.
-Read it to filter the library's logs, to build traces, or to find the log line behind an alert. What
-they never carry is on [Observability](../observability.md#what-is-never-logged).
-
 ## Spans
 
 The library uses [tracing](https://github.com/tokio-rs/tracing). Every envelope call and every KMS
-call opens one span at the `DEBUG` level, and the spans carry what a call used besides how long it
-took: the mode, the algorithm and backend, whether the DEK came from the cache, the KMS key and its
-version, and the error code.
+call opens one span at the `DEBUG` level. Besides the duration, the span carries what the call
+used: the mode, the algorithm and backend, whether the DEK came from the cache, the KMS key and its
+version, and the error code. What spans and events never carry is on
+[Observability](../observability.md#what-is-never-logged).
 
 The spans are:
 
@@ -256,7 +253,7 @@ those of `KeyringAdmin` calls, under the `admin` feature.
 - `WARN`: a failed revalidation, "The keyring record could not be revalidated; the cached record
   stays in use". The process misses every change until the store answers again, so alert on it;
 - `WARN`: "The keyring store no longer holds the keyring record; every version is destroyed in this
-  process", when a read finds the record gone: the process then holds the record with every
+  process", when a read finds the record gone. The process then holds the record with every
   version destroyed and stops revalidating the keyring, see
   [A record gone from the store](../keyring/record-cache.md#a-record-gone-from-the-store). It is an
   `INFO`, "The keyring store no longer holds the keyring record of a shredded keyring; every
@@ -277,15 +274,15 @@ those of `KeyringAdmin` calls, under the `admin` feature.
   count of open keyrings, and a `shutdown` whose timeout aborted the tasks still running, with
   their count;
 - `WARN`: a record a sweep could not re-encrypt, with the `Display` of the application's candidate
-  in `record` and of its error in `error`. Both are the application's own text, so it keeps
-  values, secrets and personal data out of them. A record id is often an entity id, so the
+  in `record` and of its error in `error`. Both are the application's own text, so the application
+  has to keep values, secrets and personal data out of them. A record id is often an entity id, so the
   sweep's log is an administrative log;
 - `WARN`: a candidate the sweep's stream returned as an error, with the `Display` of the error in
   `error`;
-- `WARN`: a batch of `sweep::reencrypt_records_batched` whose re-encryption failed as a whole, with its number of
-  candidates in `candidates` and the `Display` of the error in `error`, and a batch that returned
-  a different number of outcomes from it was given candidates, with both counts in `candidates` and
-  `outcomes`;
+- `WARN`: a batch of `sweep::reencrypt_records_batched` whose re-encryption failed as a whole, with
+  its number of candidates in `candidates` and the `Display` of the error in `error`;
+- `WARN`: a batch of the same call that returned more or fewer outcomes than it was given
+  candidates, with both counts in `candidates` and `outcomes`;
 - `DEBUG`: a rate-limited reload for an unknown key id, and a compare-and-swap conflict that is
   retried.
 

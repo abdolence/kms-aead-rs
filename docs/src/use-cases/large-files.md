@@ -186,9 +186,9 @@ form.
 
 ## What to watch for
 
-- The stored length a range is planned with is the object store's word until the final chunk has
-  been decrypted. A store that cuts an object inside a chunk and reports the shorter size passes
-  every range that stays clear of the cut. Read the final chunk through `plan_final_chunk_read`
+- The stored length a range is planned with is only what the object store reports until the final
+  chunk has been decrypted. A store that cuts an object inside a chunk and reports the shorter size
+  passes every range that stays clear of the cut. Read the final chunk through `plan_final_chunk_read`
   once per object before the first range. A zip reader that counts from the end of the archive
   needs it first;
 - make one decryptor per request, in an `Arc`: its methods take `&self`. Do not cache it across

@@ -32,9 +32,9 @@ next to the cipher text. KMS documentation, and Azure Key Vault's `wrapKey` and 
 operations, call this wrapping the DEK. To read the value, the KMS decrypts the DEK, and the DEK
 decrypts the value locally.
 
-So the KMS sees only DEKs, never the data, and a KMS call is needed only to encrypt or decrypt a
-DEK. Access to the data is controlled by access to the KEK: revoke the KMS permission, or
-destroy the key, and the stored values cannot be decrypted.
+The KMS sees only DEKs, and is needed only to encrypt or decrypt one. Access to the data is
+controlled by access to the KEK: revoke the KMS permission, or destroy the key, and the stored
+values cannot be decrypted.
 
 The additional authenticated data (AAD) is authenticated but not encrypted: a value decrypts only
 with the AAD it was encrypted with. Use it to tie a value to where it is stored, such as a table
@@ -43,8 +43,7 @@ and a row id, so that a value copied to another row fails to decrypt.
 ## Choosing a mode
 
 The ways to use a KMS differ in how many DEKs exist, how often the KMS is called and what a
-stored value holds. The table below sets the four modes side by side. Pick one by what the data
-needs:
+stored value holds. The four modes, and when to use each:
 
 - **Per-call envelope**, the default of `KmsAeadEnvelope`. Use it when values are written rarely,
   such as secrets and configuration, or when one DEK per value is a requirement. See
@@ -72,16 +71,16 @@ needs:
 | Tink readers | yes, with `KmsEnvelopeAead` for GCP and AWS keys | yes, with `KmsEnvelopeAead` for GCP and AWS keys | yes, with a keyset of the key | yes, with a KEK in Cloud KMS, AWS KMS by key ARN or Vault Transit |
 | Crypto-shredding | KEK destruction | KEK destruction | KEK destruction | KEK destruction, or `dangerously_shred()` and the deletion of the record's backups |
 
-No mode needs another. Values of the envelope modes move to a keyring with a sweep, see
+Values of the envelope modes move to a keyring with a sweep, see
 [Move envelope values to a keyring](./production/envelope-to-keyring.md).
 
 Streamed values come in the same modes: under a keyring, under an envelope, or with a DEK the
 application holds, see [Streaming encryption](./streaming.md).
 
 Both envelope modes encrypt a value of a Rust type, such as an application newtype, into an
-`Encrypted<T, Envelope>` that carries its encrypted DEK, and serde, tokio-postgres and sqlx store
-it as bytes, so a column of secrets needs no store of its own. See
-[Stored values](./stored-values.md).
+`Encrypted<T, Envelope>` that carries its encrypted DEK. Through serde, tokio-postgres and sqlx the
+`Encrypted` value is stored as bytes, so a column of secrets needs no store of its own. See [Stored
+values](./stored-values.md).
 
 `AeadCipher` and `DeterministicCipher` work without a KMS at all, with keys the application
 holds.
@@ -92,7 +91,7 @@ The setup is under [Getting started](./getting-started.md): [Choose a provider a
 backend](./getting-started/choosing.md), FIPS included, and [Develop and test without a
 cloud](./getting-started/local-development.md).
 
-Use cases are in five groups, each a situation and the way through it:
+Use cases are in five groups, each a situation and how to handle it:
 
 | To | Read |
 |---|---|
@@ -107,7 +106,7 @@ Running in production, one page per task:
 | To | Read |
 |---|---|
 | Give the applications and the administration their own rights | [Permissions: applications and administration](./production/permissions.md) |
-| Alert on both | [Monitoring and alerts](./production/monitoring.md) |
+| Alert on the keyring record, the KMS and the volume of values under a key version | [Monitoring and alerts](./production/monitoring.md) |
 | Rotate the DEKs and the KEK without downtime | [Rotate keys and re-encrypt values](./production/rotation.md) |
 | Respond to a leaked key or a damaged keyring record | [Incident runbook](./production/runbook.md) |
 | Stop a writer of the keyring store from changing which keys are used | [Protect the keyring record](./production/signed-records.md) |

@@ -1,19 +1,19 @@
 # Stored values
 
-This page specifies the types that carry what the library writes to a data store and reads back,
-and how they are stored. To encrypt the columns of a table, start with [Encrypt personal data and
-secrets in your database](./use-cases/encrypt-fields.md). The bytes of each layout are in
-[Values and DEKs](./formats/values.md).
-
-Three types are involved:
+Two types carry what the library writes to a data store and reads back, and a trait fixes the bytes
+inside them:
 
 - `Encrypted<T, F>`: an encrypted value that decrypts to a `T`, in the layout of the format `F`;
 - `Beacon<T>`: a blind index of a `T`, stored beside its encrypted value for lookups;
 - `Plaintext`: the trait of every `T`, which fixes the bytes a value is encrypted as.
 
 The `T` is a type of the application, such as an `Email` newtype, so a column names what it
-holds: `Encrypted<Email, Envelope>` and `Beacon<Email>`. Neither type holds a `T`, only the bytes
-to store.
+holds: `Encrypted<Email, Envelope>` and `Beacon<Email>`. Neither type holds a `T`, only the bytes to
+store.
+
+To encrypt the columns of a table, start with [Encrypt personal data and secrets in your
+database](./use-cases/encrypt-fields.md). The bytes of each layout are in [Values and
+DEKs](./formats/values.md).
 
 ## `Encrypted<T, F>`
 
@@ -34,8 +34,8 @@ Every call that encrypts returns an `Encrypted<T, F>`. The format `F` comes from
   key: the application keeps track of the key that decrypts it;
 - the randomised formats encrypt equal plaintexts into different values, so they have no `==`.
   Compare `value()` to tell whether two values are the same stored bytes;
-- only `Deterministic` values are equal for equal plaintexts under one key and one AAD, which is
-  what a lookup by the encrypted value needs, see [Deterministic encryption](./deterministic.md);
+- only `Deterministic` values are equal for equal plaintexts under one key and one AAD. A lookup by
+  the encrypted value needs this, see [Deterministic encryption](./deterministic.md);
 - `Debug` shows the length only.
 
 See [Formats of `Encrypted`](./formats/values.md#formats-of-encrypted) for the layout and the shortest
@@ -363,14 +363,14 @@ values, such as BigQuery's `AEAD.DECRYPT_STRING`, decode them:
 | `i32`, `i64`, `u32`, `u64` | decimal ASCII, which SQL reads with `CAST` |
 | `JsonEncoded<T>` | the compact JSON of any serde type |
 
-A stored value is as long as its encoding plus a fixed overhead, so whoever reads the store reads
-the length of the plaintext: the number of digits of an integer, the length of a string. There is
-no impl for `bool` for this reason, since `true` and `false` differ in length. A type whose length
-must not show pads its encoding to a fixed length in its own `Plaintext` impl.
+A stored value is as long as its encoding plus a fixed overhead, so whoever reads the store learns
+the length of the plaintext: the number of digits of an integer, the length of a string. For this
+reason there is no impl for `bool`: `true` and `false` differ in length. A type whose length must
+not show pads its encoding to a fixed length in its own `Plaintext` impl.
 
 - `decrypt` fails with `INVALID_PLAINTEXT` when the plaintext is not an encoding of `T`, and the
   error never quotes the bytes;
-- the decrypted value belongs to the application, which protects it. Only `SecretValue` as `T` is
+- protecting the decrypted value is the application's job. Only `SecretValue` as `T` is
   zeroised on drop; `String` and `Vec<u8>` take over the decrypted buffer without a copy;
 - a beacon is the HMAC of the encoded bytes, so normalisation, such as lowercasing an email, is
   the newtype's job, see [Beacons](./beacons.md).

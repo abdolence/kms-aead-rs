@@ -1,23 +1,22 @@
 # Beacons
 
-This page covers how a keyring computes, probes and rotates beacons. Beacons need no Cargo feature.
-The generic [Beacons](../beacons.md) page owns the primitive, `Beacon<T>` and `BeaconBits`, what a
-beacon leaks, its bits and its normalisation; [Formats](../formats/values.md#beacons) has its bytes.
-To choose between a beacon and a deterministic field, read
-[Find a user by an encrypted email](../use-cases/equality-lookups.md).
-
-A beacon, or blind index, finds rows by a field's value without decrypting the column: a
-truncated HMAC-SHA256 of the value, stored beside the field's randomised value, which a data store
-matches by equality. The keyring computes beacons under its beacon versions, of the purpose
+A beacon, or blind index, finds rows by a field's value without decrypting the column: a truncated
+HMAC-SHA256 of the value, stored beside the field's randomised value. A data store matches the
+beacon by equality. The keyring computes beacons under its beacon versions, of the purpose
 `Purpose::Beacon`, which rotate like any other.
+
+Beacons need no Cargo feature. `Beacon<T>` and `BeaconBits`, what a beacon leaks, its bits and its
+normalisation are in [Beacons](../beacons.md), and its bytes in
+[Formats](../formats/values.md#beacons). To choose between a beacon and a deterministic field, read
+[Find a user by an encrypted email](../use-cases/equality-lookups.md).
 
 ## What a beacon leaks
 
 What a beacon leaks, and what a leaked beacon key allows, is in
 [What a beacon leaks](../beacons.md#what-a-beacon-leaks). The keyring computes a beacon in a field's
-context, `<kind>/<field>` such as `user/email`, with no entity id: equal values in different rows
-give equal beacons, which is what a lookup matches. A beacon of one field never matches a beacon of
-another.
+context, `<kind>/<field>` such as `user/email`, with no entity id. Equal values in different rows
+therefore give equal beacons, and a lookup matches them. A beacon of one field never matches a
+beacon of another.
 
 ## Usage
 
@@ -133,8 +132,9 @@ is re-indexed. What differs for beacons:
   process has seen the promotion;
 - a beacon cannot be re-encrypted, since it is a MAC of the plaintext. The promotion moves the
   keyring's re-encryption epoch on, so every row written before it has an `EncryptionMarker` below
-  the current one and a re-index sweep visits it, see [Sweeps](../production/sweeps.md). It reads
-  the value, computes the beacon again under the active version and writes the encryptor's marker;
+  the current one and a re-index sweep visits it, see [Sweeps](../production/sweeps.md). The sweep
+  reads the value, computes the beacon again under the active version and writes the encryptor's
+  marker;
   a row without a beacon gets the marker alone;
 - once the sweep reports no failure and the version's range query returns nothing, `retire` the
   old version, and its probe drops out of every lookup, see
@@ -143,8 +143,9 @@ is re-indexed. What differs for beacons:
 `beacon.key_id()` reads the key id of a stored beacon, so that the sweep recomputes only the beacons
 under an older version. In the re-encryption of the sweep, see
 [Running a sweep](../production/sweeps.md#running-a-sweep), `reindex` handles one row: a beacon under the active
-version keeps its bytes and only the value is re-encrypted; any other gives both again from the
-plaintext. The caller writes the returned row back, conditional on the row as it was read:
+version keeps its bytes and only the value is re-encrypted; for any other, the value is encrypted
+and the beacon computed again from the plaintext. The caller writes the returned row back,
+conditional on the row as it was read:
 
 ```rust
 # use kms_aead::backends::Ring;

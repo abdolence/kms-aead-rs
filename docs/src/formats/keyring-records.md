@@ -1,9 +1,7 @@
 # Keyring records and keysets
 
-This page has the key ids, the stored record and the encryption markers of kms-aead-keyring, and
-the Tink keysets that carry keys to Tink and BigQuery. Read it to write a keyring store, to
-read a record outside the library, or to query encryption markers. The layouts of every kind of
-value are listed on [Formats](../formats.md).
+kms-aead-keyring keeps one JSON record per keyring in its store, gives each key version a key id,
+and gives the application an encryption marker to store beside the fields it encrypts.
 
 ## Tink keysets and the TINK prefix
 
@@ -209,23 +207,23 @@ A reader fails with `RecordInvalid` on a document that breaks any of:
 
 A reader reads past a member it does not know, at any depth, and keeps it in the canonical digest
 that a signature covers. An administrative write refuses a record that holds one, with
-`RecordInvalid` and the reason `UnknownMembers`, before it writes anything: the record it writes
+`RecordInvalid` and the reason `UnknownMembers`, before it writes anything. The record it writes
 holds only the members its release knows, so the others would be lost, and a signing
 administration would sign what is left. Once a later release writes a member into a record, an
-administrative binary of an earlier release still reads the record and no longer writes it, until
-it moves to that release.
+administrative binary of an earlier release can read the record but not write it, until it moves to
+that release.
 
 ## Encryption markers
 
-An encryption marker is the re-encryption epoch of the keyring record a write encrypted a
-record's fields under, which the application stores beside them:
+A write encrypts a record's fields under the keyring record it holds. The encryption marker is
+that keyring record's re-encryption epoch, and the application stores it beside the fields:
 
 ```text
 [0x01][re-encryption epoch: u32 BE]
 ```
 
-5 bytes in all, so that markers compare as their epochs do, and so do their bytes as Firestore,
-PostgreSQL and BigQuery compare them. `EncryptionMarker::ENVELOPE`, `01 00 00 00 00`, is epoch 0, the
+5 bytes in all, so that markers compare as their epochs do, also as bytes in Firestore,
+PostgreSQL and BigQuery. `EncryptionMarker::ENVELOPE`, `01 00 00 00 00`, is epoch 0, the
 marker of a record of envelope values. `EncryptionMarker::try_from` fails with
 `InvalidEncryptionMarker` on bytes of any other length or first byte. Serde stores a marker as bytes,
 an array of numbers in serde_json, and the `postgres` and `sqlx` features as `BYTEA`. See
@@ -234,6 +232,6 @@ an array of numbers in serde_json, and the `postgres` and `sqlx` features as `BY
 The record's JSON members for the epoch and the ranges keep the names `seal_epoch` and
 `seal_epochs`. `KeyVersion::reencrypt_range()` returns the markers of a version's `seal_epochs` as a
 `ReencryptRange`: `start()`, and `end()`, `None` while the range is open. A record whose fields were
-encrypted through one `Encryptor`, and which stores the marker of the encryptor's record, lies in
-the range of every version its fields are under. See [Records under a
+encrypted through one `Encryptor`, and which stores the marker of the encryptor's keyring record,
+is in the range of every version its fields are under. See [Records under a
 version](../production/sweeps.md#records-under-a-version) for the query it serves.

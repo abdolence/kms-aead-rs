@@ -5,7 +5,7 @@ The client decrypts it as it arrives and decodes the records one by one. Neither
 export in memory, and the encrypted DEK travels inside the body. Feature `stream`, see
 [Streaming encryption](../streaming.md).
 
-The encryption sits on the bytes of the body, between the format and the socket:
+The encryption works on the bytes of the body, between the format and the socket:
 
 - the server turns its items into bytes with a streaming format, such as JSON lines (one JSON
   document per line) of [axum-streams](https://github.com/abdolence/axum-streams-rs), and passes
@@ -13,11 +13,11 @@ The encryption sits on the bytes of the body, between the format and the socket:
   a time;
 - the client passes the bytes of the response to `decrypting_stream` of the envelope, and hands
   the plaintext to the decoder of [reqwest-streams](https://github.com/abdolence/reqwest-streams-rs);
-- the format knows nothing about encryption, and the envelope knows nothing about items. The
-  body is one Cobblestone stream in the envelope form, the chunked encryption format of the C2SP
-  specification, see [Format](../streaming.md#format), so the KMS is called as for any streamed
-  value: one encryption per new DEK, one decryption per response per DEK cache TTL, see
-  [DEK caching and reuse](../dek-caching.md).
+- the format knows nothing about encryption, and the envelope knows nothing about items. The body is
+  one Cobblestone stream (the chunked encryption format of the C2SP specification) in the envelope
+  form, see [Format](../streaming.md#format), so the KMS is called as for any streamed value: one
+  encryption per new DEK, one decryption per response per DEK cache TTL, see [DEK caching and
+  reuse](../dek-caching.md).
 
 ## The server
 

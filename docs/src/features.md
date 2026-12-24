@@ -1,9 +1,8 @@
 # Cargo features
 
-Both crates enable no default features. This page lists every feature of kms-aead and
-kms-aead-keyring. Pick one crypto backend, the KMS providers you use and, for kms-aead-keyring, your
-keyring store and optional modes; the choice of a provider and a backend is in
-[Choose a provider and a backend](./getting-started/choosing.md).
+Both crates enable no default features. Pick one crypto backend, the KMS providers you use and, for
+kms-aead-keyring, your keyring store and optional modes; the choice of a provider and a backend is
+in [Choose a provider and a backend](./getting-started/choosing.md).
 
 ## kms-aead
 

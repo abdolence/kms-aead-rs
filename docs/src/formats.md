@@ -1,8 +1,6 @@
 # Formats
 
-Every byte layout the library reads or writes is listed on this page and described on the pages
-below it. Read it to find the layout of a stored value, to tell two layouts apart, or to decide
-which pages to read to parse a value outside the library:
+Every byte layout the library reads or writes is described on one of these pages:
 
 - [Values and DEKs](./formats/values.md): `Encrypted<T, F>` and its formats, Tink's KMS envelope,
   encrypted DEKs and the serialised DEKs inside them, DEKs encrypted with a public key, and

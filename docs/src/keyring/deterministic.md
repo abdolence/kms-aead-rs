@@ -1,20 +1,20 @@
 # Deterministic fields
 
-This page covers how a keyring encrypts, queries and rotates deterministic fields. Feature
-`deterministic`, to create deterministic key versions. The deterministic types exist in every
-build, so values pass through a process without the feature.
+A keyring encrypts deterministic fields under deterministic key versions, and creating one takes the
+feature `deterministic`. The deterministic types exist in every build, so values pass through a
+process without the feature.
 
-The generic [Deterministic encryption](../deterministic.md) page owns the AES-SIV primitive and what
-it leaks. Deterministic fields fit exact-match lookups where the leak of equality is acceptable;
-to choose between them and a [beacon](./beacons.md), read
-[Find a user by an encrypted email](../use-cases/equality-lookups.md).
+[Deterministic encryption](../deterministic.md) has the AES-SIV primitive and what it leaks.
+Deterministic fields fit exact-match lookups where the leak of equality is acceptable; to choose
+between them and a [beacon](./beacons.md), read [Find a user by an encrypted
+email](../use-cases/equality-lookups.md).
 
 ## What they leak
 
 What a deterministic column and a leaked deterministic DEK allow is in
 [What it leaks](../deterministic.md#what-it-leaks). The keyring adds one rule: the AAD of a
 deterministic field names its kind and field and no entity, see [AAD](#aad), so a deterministic
-value also decrypts in any row of the same kind and field, and a deterministic field never decides
+value also decrypts in any row of the same kind and field. Never let a deterministic field decide
 identity or authorisation on its own.
 
 ## Usage
@@ -176,8 +176,8 @@ destroyed versions give no probe. The probes go into the query:
 | BigQuery | `IN` over one `DETERMINISTIC_ENCRYPT` per version, each with that version's `Single` keyset, see [Queries](./bigquery.md#queries) |
 
 After a promotion the list has two probes until a sweep re-encrypts every row and the old version is
-retired. That is why deterministic versions are rotated rarely, and every rotation is followed by
-a full sweep, see [Rotation cadence](../production/rotation.md#rotation-cadence).
+retired. Deterministic versions are therefore rotated rarely, and every rotation is followed by a
+full sweep, see [Rotation cadence](../production/rotation.md#rotation-cadence).
 
 Be aware a query with several probes puts the values of one plaintext under each version side by
 side, so a reader of the query log links a value's history across a rotation.

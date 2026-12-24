@@ -25,11 +25,12 @@ Or is suspected to have.
    a version that is active at once. The replacement skips the staged wait on purpose: encrypting
    under the leaked key stops at each process's next refresh, and a process that has not seen the
    replacement yet reloads its record once, rate-limited, when it meets a value under it. When the
-   KMS cannot encrypt a new DEK, the flag lands alone and `encrypt` fails with `NoActiveVersion`;
-   once the KMS answers, `rotate` and `promote_now` at once, since nothing encrypts under the
-   purpose meanwhile, or `promote_now` the pending version if the purpose has one. `promote` would
-   refuse with `PromotionTooEarly` for up to `record_ttl` from the staging. A pending version itself
-   is never compromised: `destroy` it instead;
+   KMS cannot encrypt a new DEK, only the flag is written and `encrypt` fails with
+   `NoActiveVersion`. Once the KMS answers, `rotate` and `promote_now` at once, since nothing
+   encrypts under the purpose meanwhile. If the purpose already has a pending version,
+   `promote_now` that one instead. In both cases `promote` would refuse with `PromotionTooEarly` for
+   up to `record_ttl` from the staging. A pending version itself is never compromised: `destroy` it
+   instead;
 2. every process stops using the key within the bound of the
    [record cache](../keyring/record-cache.md#how-late-a-change-is-seen), and its DEK is evicted from
    the DEK cache. With the default `Block` policy values under the version stop decrypting
@@ -86,8 +87,6 @@ KEK, follow the IAM over-grant steps. If the attacker may also write the keyring
 
 ## A version the administrative job did not create
 
-A version in the keyring record that the administrative job did not create.
-
 1. If the version is active, `mark_compromised` it, so that nothing new is encrypted under it from
    each process's next refresh. If it is pending, `destroy` it;
 2. retire and destroy the version as in
@@ -95,8 +94,8 @@ A version in the keyring record that the administrative job did not create.
    encrypted under it;
 3. check the KMS audit log for the `Encrypt` call that encrypted its DEK. None means its encrypted
    DEK was copied or relabelled from another version, of this keyring or of another under the
-   same KEK, which the KMS decrypts as it would the original; one from a principal other than the
-   administrative job is an IAM over-grant, see
+   same KEK, which the KMS decrypts as it would the original. A call from a principal other than
+   the administrative job is an IAM over-grant, see
    [A KMS IAM over-grant](#a-kms-iam-over-grant);
 4. audit who can write the keyring store: the application has no write, and only the
    administrative job should.
@@ -105,10 +104,11 @@ A version in the keyring record that the administrative job did not create.
 
 This case starts from the `ERROR` event of a refused record that moves backwards, or from a version
 in the record that the administrative job's log does not show. The event's `rule` names the version
-that moved backwards, except `the re-encryption epoch moved back`, which names none: compare the
-versions of the record in the store with the job's log to find the one it did not create. Either
-means that something other than the job wrote the record: a restore, which [The keyring record was deleted or
-corrupted](#the-keyring-record-was-deleted-or-corrupted) covers, or a writer of the store.
+that moved backwards, except `the re-encryption epoch moved back`, which names none. For that rule,
+compare the versions of the record in the store with the job's log to find the one the job did not
+create. Either means that something other than the job wrote the record: a restore, which
+[The keyring record was deleted or corrupted](#the-keyring-record-was-deleted-or-corrupted) covers,
+or a writer of the store.
 
 ## The keyring record was deleted or corrupted
 
@@ -156,7 +156,7 @@ cached record and logs the `WARN` of a failed revalidation, and new processes fa
 
 DEKs in the cache serve reads and writes until their TTL. A longer DEK cache TTL buys time at the
 cost of a longer life of plaintext keys in memory. No decryption, encryption or rotation succeeds
-until the KMS returns, and errors carry the provider's message. `mark_compromised` still lands the
+until the KMS returns, and errors carry the provider's message. `mark_compromised` still writes the
 flag.
 
 ## A scope's values must become unreadable

@@ -1,10 +1,5 @@
 # Security considerations
 
-This page defines the threat model, the nonce and data volume bounds, key lifetime and zeroisation,
-what rotation does not protect, the assumptions of a keyring deployment and where to report a
-vulnerability. Read it when you review a deployment or decide which controls to rely on; the
-permissions of a deployment are in [Permissions: applications and administration](./production/permissions.md).
-
 ## Threat model
 
 Envelope encryption protects stored values from whoever can read the store but cannot use the KEK: a
@@ -55,7 +50,7 @@ random 96-bit nonces, and the library applies the same bound to every algorithm:
   [Volume limit](./dek-caching.md#volume-limit);
 - with `encrypt_with_dek` and `AeadCipher`, the application counts the values it encrypts
   under one key, and moves to a new key before 2^32;
-- the local KMS encrypts each DEK it encrypts with AES-256-GCM, so a KEK version is good for about
+- the local KMS encrypts DEKs with AES-256-GCM, so a KEK version is good for about
   2^32 encryptions. Add a new version before that.
 
 AES-256-GCM-SIV (RFC 8452) resists nonce misuse: a repeated nonce reveals only whether the two
@@ -112,8 +107,8 @@ Some copies are out of the library's reach:
 - an expired DEK stays in the cache's memory until the next call on the cache or
   `purge_expired`;
 - `decrypt` returns the application's own `T: Plaintext`. Only `SecretValue` as `T` is zeroised on
-  drop; `String` and `Vec<u8>` take over the decrypted buffer and leave it in freed memory, and
-  what the application does with the value afterwards is its own.
+  drop; `String` and `Vec<u8>` take over the decrypted buffer and leave it in freed memory, and the
+  application protects the value from then on.
 
 ## What rotation does not protect
 
@@ -141,14 +136,16 @@ rests on the keyring store's access control. The two principals of a deployment 
 are in [Permissions: applications and administration](./production/permissions.md).
 
 A writer of the keyring store can copy or relabel an encrypted DEK, between versions of one keyring
-or between keyrings under the same KEK: the KMS decrypts an encrypted DEK for any principal allowed
-to decrypt with the KEK, whatever version or keyring it is filed under. Such a writer can bring a
+or between keyrings under the same KEK. The KMS decrypts it for any principal allowed to decrypt
+with the KEK, whatever version or keyring it is filed under. Such a writer can therefore bring a
 compromised or destroyed version's DEK back into use under a new key id, or point one tenant's
-version at another tenant's DEK. Under a symmetric KEK, a writer without KMS rights cannot add a
-DEK of its own, since every decryption names the configured KEK and the KMS refuses a DEK encrypted
-under another key; an asymmetric KEK encrypts for anyone holding its public key, see
-[Keyring limits](#keyring-limits). The controls for this are the deployment's, as in the
-[threat model](#threat-model):
+version at another tenant's DEK.
+
+Under a symmetric KEK, a writer without KMS rights cannot add a DEK of its own, since every
+decryption names the configured KEK and the KMS refuses a DEK encrypted under another key. An
+asymmetric KEK encrypts for anyone holding its public key, see [Keyring limits](#keyring-limits).
+
+The controls against such a writer are the deployment's, as in the [threat model](#threat-model):
 
 - write access to the keyring store for the administration only, and read-only access for the
   applications;
@@ -169,14 +166,14 @@ version.
 - **The administration is trusted.** KMS encrypt plus store write re-activates any version, and
   so does an application that provisions keyrings lazily with the `admin` feature and those
   rights. With record signing on, the right to sign records plus store write does. The KMS audit
-  log is the detection;
+  log is how this is detected;
 - **a new process has no baseline.** A store writer can clear a compromised flag, re-activate a
   version or restore a destroyed one for the processes that start after the write. Running
-  processes refuse such a record and log an `ERROR`, also a process that took the record's
-  deletion, which keeps the deleted record as the baseline. A signed record read under `Required`
-  refuses such a write; under `VerifyIfSigned` a running process refuses it and a new process has
-  no baseline. A signature proves the record was written by a signer, not that it is the latest: a
-  store writer can restore an older signed record;
+  processes refuse such a record and log an `ERROR`. A process that took the record's deletion does
+  too, since it keeps the deleted record as the baseline. With signed records, a process under
+  `Required` refuses such a record, a new process included; under `VerifyIfSigned` a running process
+  refuses it and a new process has no baseline. A signature proves the record was written by a
+  signer, not that it is the latest: a store writer can restore an older signed record;
 - **an asymmetric KEK encrypts for anyone holding its public key**, an RSA key on Azure Key Vault
   included: whoever holds it encrypts a DEK of their own into the record. A signed record under
   `RecordSignaturePolicy::Required` is the control, see
@@ -191,7 +188,7 @@ version.
 - **`dangerously_shred()` reaches the store's API only.** It deletes the record with the earlier
   versions the store keeps, and never calls the KMS. A copy the store keeps beyond its API, such as
   a backup, and every BigQuery and Tink keyset exported from the keyring, still decrypts while a KEK
-  version that encrypted its DEKs exists: delete the copies, or rotate the KEK, re-encrypt every
+  version that encrypted its DEKs exists. Delete the copies, or rotate the KEK, re-encrypt every
   other keyring under it and destroy the previous KEK versions. See
   [What a delete removes](./keyring/stores.md#what-a-delete-removes) for each store's copies;
 - **a running process keeps the deleted record as the baseline of its id.** A store writer who
@@ -214,8 +211,9 @@ version.
 - **a promotion's guard covers healthy processes only.** `promote` refuses until `record_ttl` has
   passed since the rotation, and `promote_now` skips that. A process whose revalidations fail
   keeps an older record for longer: when it meets a value under a version it has not seen, it
-  reloads its record, and fails the read when it cannot reach the store. So the wait beyond the
-  record TTL is the operator's, see [Staged rotation](./keyring/lifecycle.md#staged-rotation).
+  reloads its record, and fails the read when it cannot reach the store. To cover such a process,
+  the operator has to wait longer than the record TTL, see [Staged
+  rotation](./keyring/lifecycle.md#staged-rotation).
 
 ## Supply chain
 

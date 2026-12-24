@@ -1,9 +1,5 @@
 # Signature and MAC formats
 
-This page has the layouts of signatures and MACs, what they are computed over, the key ids of
-signing keys and the test vectors. Read it to verify a signature or a MAC outside the library. The
-layouts of every kind of value are listed on [Formats](../formats.md).
-
 Detached and attached signatures and MACs are Tink-prefixed values:
 
 | Layout | Type | Bytes |
@@ -91,10 +87,10 @@ members sorted by name, no whitespace, standard string escaping with non-ASCII k
 control characters as `\u00XX`. It is computed over the parsed JSON document with every member
 kept, including members the reader does not know, so a newer release may add members and sign
 records that carry them. A record holds strings, integers, booleans, `null`, arrays and objects; a
-fraction, an exponent or an integer beyond 2^53 anywhere in it is `RECORD_INVALID`. The canonical
-document of a record with a `null`, a nested `compromised`, a note holding `é` and the control
-character `0x07`, and a member `future` the reader does not define, on one line of 579 bytes
-without the line breaks shown here:
+fraction, an exponent or an integer beyond 2^53 anywhere in it is `RECORD_INVALID`. Below is the
+canonical document of a record with a `null`, a nested `compromised`, a note holding `é` and the
+control character `0x07`, and a member `future` the reader does not define. It is one line of 579
+bytes, without the line breaks shown here:
 
 ```text
 {"algorithms":{"beacon":null,"deterministic":null,"mac":null,"randomized":"aes-256-gcm"},

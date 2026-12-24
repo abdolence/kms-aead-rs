@@ -7,7 +7,7 @@ of a keyring, for integrity inside one trust domain. Signatures are Ed25519 and 
 SHA-256; MACs are HMAC-SHA256 and HMAC-SHA512. Neither hides the bytes, see
 [Envelope encryption](./envelope-encryption.md) for that.
 
-This page specifies the signing and MAC types and calls. To publish something others verify, read
+To publish something others verify, read
 [Publish a rate sheet or a release anyone can verify](./use-cases/publish-verifiable.md). To detect
 tampering between your own services, read [Detect tampering with jobs and rows between your
 services](./use-cases/service-integrity.md). To protect the keyring record, read [Protect the
@@ -101,7 +101,7 @@ A verifier in another language checks the exact bytes that were signed. Publish 
 with the signature, as `to_payload` returned them, rather than rebuilding them from fields: another
 serialiser may order the members or format numbers differently.
 
-The signing providers sit beside the encryption providers, each in the feature of its KMS and
+The signing providers are separate from the encryption providers, each in the feature of its KMS and
 named by a key reference that names one key version, never "the latest": `GcpKmsSigningProvider`,
 `AwsKmsSigningProvider`, `AzureKmsSigningProvider`, `HcVaultTransitSigningProvider` and
 `LocalSigningProvider`, in every build. The algorithms and the key reference of each are in the
@@ -174,8 +174,8 @@ A signing key rotates by publishing before signing:
 1. create the new key version in the KMS, or the new key on AWS KMS, or a new local version;
 2. add the new signer's `verifying_key()` to the published key set beside the current key;
 3. switch the signers to the new version once the verifiers have refreshed the set;
-4. keep the old key in the set for as long as its signatures are verified. Removing it revokes every
-   signature under it, which is the response to a compromised key.
+4. keep the old key in the set for as long as its signatures are verified. To respond to a
+   compromised key, remove it, which revokes every signature under it.
 
 ### Key formats
 
@@ -305,8 +305,8 @@ An attached value is split first: `w` is the big-endian `u16` at bytes 5 and 6, 
 ## MACs in a keyring
 
 A keyring holds MAC key versions beside its other versions, under the purpose `Mac`: HMAC-SHA256
-keys of 32 bytes or HMAC-SHA512 keys of 64 bytes, encrypted by the KEK as every DEK is, with the
-states, staged rotation and compromised flag of the others, see
+keys of 32 bytes or HMAC-SHA512 keys of 64 bytes. The KEK encrypts them as it does every DEK, and
+they have the states, staged rotation and compromised flag of the other versions, see
 [Key versions and lifecycle](./keyring/lifecycle.md). `Encryptor::mac` computes a `Mac<T>` under the
 active MAC version and `Encryptor::mac_attached` a `WithMac<T>`. `Keyring::verify_mac` and
 `verify_with_mac` verify under the version a value names, with the keyring's compromised-version
@@ -361,8 +361,8 @@ let verified = keyring.verify_with_mac(&with_mac).await?.0;
 ```
 
 A value under a retired version fails with `KEY_VERSION_RETIRED`, so compute a new MAC over the
-payload under the active version before retiring the old one; sweeps re-encrypt `Encrypted` fields
-and not MACs. A process on a version that predates MACs refuses a record with a MAC version, so
+payload under the active version before retiring the old one. Sweeps re-encrypt `Encrypted` fields
+and not MACs. A process on a release that predates MACs refuses a record with a MAC version, so
 upgrade every process that reads the keyring before the first MAC version is created, see [Readers
 before producers](./migrating-from-0.30.md#readers-before-producers). `Authenticator` computes and
 verifies MACs with a key the caller holds.
@@ -451,7 +451,7 @@ closes and stopping signing are in [Protect the keyring record](./production/sig
 
 ## Limits
 
-- whoever may sign records may write any record, and a signature proves the record was written by a
+- whoever may sign records may write any record. A signature proves the record was written by a
   signer, not that it is the latest: a store writer can restore an older signed record, which
   running processes refuse when it moves a version backwards;
 - a signature is valid for as long as its key is in the verifier's set. There is no expiry and no

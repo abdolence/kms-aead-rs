@@ -8,11 +8,11 @@ reading and writing:
 1. rotate the KEK in the KMS, as the page of each provider describes. Under Cloud KMS, wait until
    the new primary version has propagated, see [Google Cloud
    KMS](../providers/gcp.md#key-versions-and-rotation). Then wait until every store-less writer has
-   renewed its DEK. Until then a writer keeps encrypting under its current DEK, encrypted under the
-   old version, so the sweep of step 2 misses the values it writes, the check of step 3 does not see
-   them, and they first fail at the check of step 6, after the disable. A writer renews its DEK when
-   its `DekReusePolicy` says so, and at the latest when the DEK leaves its cache, at the cache's
-   `DekCacheOptions::ttl`, see [The DEK lives in the cache](../dek-caching.md#the-dek-lives-in-the-cache);
+   renewed its DEK. Until then a writer keeps encrypting under its current DEK, which is encrypted
+   under the old version. The sweep of step 2 misses the values it writes and the check of step 3
+   does not see them, so they first fail at the check of step 6, after the disable. A writer renews
+   its DEK when its `DekReusePolicy` says so, and at the latest when the DEK leaves its cache, at
+   the cache's `DekCacheOptions::ttl`, see [The DEK lives in the cache](../dek-caching.md#the-dek-lives-in-the-cache);
 2. re-encrypt every stored DEK: the DEKs of the stored values, the DEKs stored apart from their
    values, and the record of each keyring under the KEK with `KeyringAdmin::reencrypt_deks`. Then
    export the keyrings' keysets again and re-encrypt the application's own encrypted keysets, see
@@ -21,10 +21,10 @@ reading and writing:
 3. check that the `kek_versions_in_use` of every keyring record lists the new version alone, and so
    does the KEK version an application stores beside its own DEKs. A `None` never passes this
    check, see [A KEK version the KMS did not report](./rotation.md#a-kek-version-the-kms-did-not-report);
-4. wait until no process holds an encrypted DEK from before step 2: the longest `record_ttl` in the
-   fleet after the last `reencrypt_deks`, with no process logging "The keyring record could not
-   be revalidated" meanwhile, and every process has read its DEKs stored apart from their values
-   again, see [The check](#the-check);
+4. wait until no process holds an encrypted DEK from before step 2. That takes the longest
+   `record_ttl` in the fleet after the last `reencrypt_deks`, with no process logging "The keyring
+   record could not be revalidated" meanwhile. Every process must also have read its DEKs stored
+   apart from their values again, see [The check](#the-check);
 5. disable the old version, and wait until the disable has propagated in the KMS, which takes a
    window under Cloud KMS, see [Google Cloud KMS](../providers/gcp.md#key-versions-and-rotation);
 6. check that the KMS decrypts every stored DEK, every keyring's DEKs with `reencrypt_deks`, and
@@ -300,8 +300,8 @@ where
 # }
 ```
 
-A keyring's record names the KEK version of each of its DEKs, as the KMS reported it, so a first
-check makes no KMS call and runs before the old version is disabled: `kek_versions_in_use` of the
+A keyring's record names the KEK version of each of its DEKs, as the KMS reported it. A first
+check therefore makes no KMS call and runs before the old version is disabled: `kek_versions_in_use` of the
 record that `Keyring::reload` returns must list the new version alone. Under Cloud KMS, a
 `reencrypt_deks` that ran before the new primary version had propagated leaves the old version
 listed. A `None` there is a version the KMS did not report, so the first check fails on it. Once the

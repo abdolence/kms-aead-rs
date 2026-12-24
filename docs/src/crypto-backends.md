@@ -1,13 +1,10 @@
 # Crypto backends
 
-This page specifies the crypto backends: the libraries that run the AEAD algorithms, the algorithms
-each one has, and the calls that need no KMS. To pick one for a build, FIPS included, read
-[Choose a provider and a backend](./getting-started/choosing.md#crypto-backends) first.
-
-The AEAD algorithms run on a crypto library that a feature compiles in. Each backend feature adds
-a type to `kms_aead::backends`, and `AeadCipher`, `DeterministicCipher`, `KmsAeadEnvelope` and
-`LocalKmsProvider` take that type as their backend type parameter `B`. A build may enable any
-number of backends, and there is no default one.
+The AEAD algorithms run on a crypto library that a feature compiles in. Each backend feature adds a
+type to `kms_aead::backends`, and `AeadCipher`, `DeterministicCipher`, `KmsAeadEnvelope` and
+`LocalKmsProvider` take that type as their backend type parameter `B`. A build may enable any number
+of backends, and there is no default one. To pick one for a build, FIPS included, read [Choose a
+provider and a backend](./getting-started/choosing.md#crypto-backends).
 
 | Feature | Type | Library |
 |---|---|---|
@@ -21,12 +18,12 @@ for every crate in a build when one crate enables another backend.
 
 ## Code generic over the backend
 
-The backend types implement `AeadBackend`, a sealed trait in `kms_aead::backends`. Its items are
-the constant `NAME`, the backend's name in spans and logs: `ring`, `aws-lc` or `rustcrypto`, and
-`generate_random_bytes`. `AeadBackend` names the crypto engine for every primitive the library runs
-on it: the AEAD algorithms, the beacon HMAC, the RSA operations of asymmetric KEKs and the signature
-verification. Code that works with any backend bounds its type parameter with `AeadBackend` and
-nothing else:
+The backend types implement `AeadBackend`, a sealed trait in `kms_aead::backends`. It has two
+items: the constant `NAME`, which is the backend's name in spans and logs (`ring`, `aws-lc` or
+`rustcrypto`), and `generate_random_bytes`. `AeadBackend` names the crypto engine for every
+primitive the library runs on it: the AEAD algorithms, the beacon HMAC, the RSA operations of
+asymmetric KEKs and the signature verification. Code that works with any backend bounds its type
+parameter with `AeadBackend` and nothing else:
 
 ```rust
 use kms_aead::backends::{AeadBackend, Ring};
@@ -183,15 +180,15 @@ algorithm for FIPS deployments. AES-SIV, the deterministic algorithm, is not FIP
 aws-lc-rs copies the key into an AEAD context that AWS-LC allocates with its own allocator, which
 overwrites every allocation with zeros before freeing it. The expanded key schedule does not stay
 in freed memory after a call, as long as the application leaves AWS-LC's allocator in place. The
-record keys AES-256-GCM-SIV derives for each call live on the stack, and AWS-LC does not clear
+record keys AES-256-GCM-SIV derives for each call are on the stack, and AWS-LC does not clear
 them.
 
 ## RustCrypto
 
 Every algorithm, in pure Rust, with `getrandom` as the CSPRNG. It needs no C compiler. The
-feature turns on the crates' `zeroize` features, so their key objects, and the Poly1305 and
-POLYVAL keys (the authentication keys of ChaCha20-Poly1305 and AES-256-GCM-SIV) each call
-derives, are zeroised when dropped.
+feature turns on the crates' `zeroize` features, so their key objects are zeroised when dropped,
+and so are the Poly1305 and POLYVAL keys that each call derives (the authentication keys of
+ChaCha20-Poly1305 and AES-256-GCM-SIV).
 
 The feature adds the [`rsa`](https://crates.io/crates/rsa) crate for RSA-OAEP. Its private-key
 operation runs only in a `LocalAsymmetricKmsProvider` on RustCrypto. Encrypting with the public key

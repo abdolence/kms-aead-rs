@@ -5,8 +5,7 @@ HMAC-SHA256 of the value under a beacon key, truncated, stored beside the encryp
 query calculates the beacon of the value it looks for and matches it by equality. `Beacon<T>` holds
 the bytes to store, and the beacon key is a 32-byte key encrypted by the KMS, as a DEK is.
 
-This page specifies beacons: the calls, what a beacon leaks and the bits. To look a user up by an
-encrypted email from start to finish, read [Find a user by an encrypted
+To look a user up by an encrypted email from start to finish, read [Find a user by an encrypted
 email](./use-cases/equality-lookups.md) first.
 
 ```rust
@@ -116,7 +115,7 @@ beacon:
 
 An equal beacon never proves an equal value: a lookup always decrypts the rows it found and
 compares the plaintexts. The bits enter the HMAC, so beacons of one value under different bits
-never match: after a change of a column's bits, its stored beacons match no lookup until a
+never match. After a change of a column's bits, its stored beacons match no lookup until a
 re-index computes them again. The numbers of the default for a column of 1,000,000 emails are in
 [Find a user by an encrypted email](./use-cases/equality-lookups.md).
 

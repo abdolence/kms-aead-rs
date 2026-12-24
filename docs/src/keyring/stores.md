@@ -1,12 +1,9 @@
 # Keyring stores
 
-This page covers the stores the library provides, what a delete removes from each, and how to
-implement your own. Read it to choose, configure and operate a store; the rights it needs are in
-[Store rights](../production/permissions.md#store-rights).
-
 A keyring store keeps one record per keyring id, with a compare-and-swap and a delete on each, and
 optionally signals changes to it. A compare-and-swap is a write that succeeds only when the record
-is still at the revision the writer read. The library provides:
+is still at the revision the writer read. The rights a store needs are in [Store
+rights](../production/permissions.md#store-rights). The library provides:
 
 | Store | Type | Feature | Revision | Push |
 |---|---|---|---|---|
@@ -15,10 +12,6 @@ is still at the revision the writer read. The library provides:
 | PostgreSQL | `store::PostgresKeyringStore` | `postgres` | a `revision` column | `NOTIFY` |
 | Cloud Storage | `store::GcsKeyringStore` | `gcs` | the object's generation | none |
 | S3 | `store::S3KeyringStore` | `s3` | the object's ETag | none |
-
-Each production store below has the same sections: its feature and client, its storage layout, its
-setup, how a change reaches the other processes, its rights, backups and deletion, and its caveats
-where it has any.
 
 Every store keeps the record as the same [JSON document](../formats/keyring-records.md#keyring-records), and every
 read checks it. A store with push makes a change reach the other processes within seconds; without
@@ -35,7 +28,7 @@ A backup is also a copy of the record that `KeyringAdmin::dangerously_shred()` d
 every version: a value encrypted under a keyring in it, and kept anywhere that outlives the process,
 never decrypts again. Use it for tests, or for values that never outlive the process.
 
-It lives in `kms_aead_keyring::testing` for that reason, and is compiled in every build. `Clone`
+It is in `kms_aead_keyring::testing` for that reason, and is compiled in every build. `Clone`
 shares the same records. It keeps each record as its JSON document, as the other stores do, and
 signals a watch on every write. A delete removes the entry.
 
@@ -139,8 +132,8 @@ CREATE TABLE kms_keyrings (
 - the table name is unqualified, so the connection's `search_path` selects the schema;
 - the `revision` of a row is the server's clock in microseconds when the row is created, and the
   larger of that and the previous revision plus one at each write. A row deleted and created again
-  therefore never repeats a revision of the id, which a running process that missed the deletion
-  would take for an unchanged record.
+  therefore never repeats a revision of the id. A running process that missed the deletion would
+  take a repeated revision for an unchanged record.
 
 ### Setup
 
@@ -375,7 +368,7 @@ of its API is the operator's to delete:
 
 Point-in-time recovery is Firestore's retention of every version of a document for up to seven days.
 Soft delete is Cloud Storage's retention of a deleted object, which can be restored until the
-retention ends. A bucket of keyring records turns soft delete off, or counts the retention into the
+retention ends. Turn soft delete off on a bucket of keyring records, or count the retention into the
 time a shred takes. The WAL is PostgreSQL's write-ahead log of committed changes.
 
 A lifecycle rule of the bucket that deletes live objects, such as a Cloud Storage `Delete` rule on
@@ -391,8 +384,8 @@ A delete needs rights a write does not: the administration's permissions per sto
 ## Your own store
 
 `KeyringStore` is a trait with five methods, `load`, `revalidate`, `compare_and_swap`, `delete` and
-`watch`, which returns `None` for a store without push, a `Revision` type and a `KIND`, such as
-`StoreKind::Other("spanner")`, for spans and errors. When implementing it:
+`watch`, which returns `None` for a store without push. It also has a `Revision` type and a `KIND`,
+such as `StoreKind::Other("spanner")`, for spans and errors. When implementing it:
 
 - write each method as an `async fn` whose future is `Send`;
 - implement `delete(id, expected)`, which has no default:
@@ -414,8 +407,8 @@ A delete needs rights a write does not: the administration's permissions per sto
   `KeyringRecord::to_json`, so the document is the one every store keeps and every read checks it;
 - keep every member of the document as written, `null` ones included. A record's signature covers
   its canonical digest, and a store that maps the document into fields of its own can drop a
-  `null` member, as firestore-rs does with a JSON `null`, which makes every signed record it holds
-  fail with `RecordSignatureInvalid`. The conformance check
+  `null` member, as firestore-rs does with a JSON `null`. Every signed record it holds then fails
+  with `RecordSignatureInvalid`. The conformance check
   `a_loaded_record_keeps_the_written_digest` holds every store to it, on a create and on an
   update;
 - build the `Stored` that `load` and `revalidate` return with `Stored::new(record, revision)`,

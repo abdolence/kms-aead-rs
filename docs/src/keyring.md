@@ -4,9 +4,6 @@ The `kms-aead-keyring` crate encrypts fields of application records under a keyr
 of one scope's key versions, such as a tenant's, kept in a keyring store. Each key version is a
 data encryption key (DEK) encrypted by a KEK in the KMS, with a lifecycle state.
 
-This page covers what a keyring is, how the registry opens one and hands out handles, and how it
-shuts down. Read it before the pages below, which hold one topic each.
-
 Compared to an envelope, a keyring value carries a 4-byte key id instead of its encrypted DEK:
 
 - no KMS encryption on write, and one KMS decryption per key version per DEK cache TTL, on write
@@ -19,7 +16,7 @@ Compared to an envelope, a keyring value carries a 4-byte key id instead of its 
 - beacons, blind indexes that a data store matches by equality beside randomised fields;
 - values in Tink's wire format, which Tink and BigQuery read too.
 
-The price is one more piece of infrastructure, the keyring store, which holds one small JSON
+A keyring needs one more piece of infrastructure, the keyring store, which holds one small JSON
 document per keyring. See [Choosing a mode](./intro.md#choosing-a-mode) for the comparison with
 the envelope modes of kms-aead.
 
@@ -83,18 +80,15 @@ and each call takes the provider, so that the handles are `Keyring<S, P, B>` and
 A `Keyring` and a `KeyringAdmin` of one keyring in one registry share its cached record and its
 watch, so a write through the `KeyringAdmin` is seen by every `Keyring` at once.
 `KeyringAdmin::keyring()` returns the `Keyring` it holds, for `id`, `record`, `reload`, encryption
-and sweeps inside an administrative job. The example in
-[With a keyring](./getting-started.md#with-a-keyring) takes its `Keyring` there too, since the
-ephemeral local KEK has no second copy to `open` the keyring with: `LocalKmsProvider` is not
-`Clone`.
+and sweeps inside an administrative job.
 
 `Keyring::encryptor` takes the cached record, and the `Encryptor` encrypts under that record's
 active versions; `decrypt` uses the version the value names. A write takes one encryptor and
 encrypts every encrypted field of the record through it, so that the encryption marker it stores
 beside them names the versions they are under, see [The encryption
-marker](./production/sweeps.md#the-encryption-marker). Neither calls the store while the cached
-record is fresh, nor the KMS while the version's DEK is in the DEK cache, see [Record
-cache](./keyring/record-cache.md).
+marker](./production/sweeps.md#the-encryption-marker). Neither operation calls the
+store while the cached record is fresh, nor the KMS while the version's DEK is in the DEK cache, see
+[Record cache](./keyring/record-cache.md).
 
 ## Shutdown
 

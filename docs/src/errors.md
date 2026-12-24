@@ -1,10 +1,5 @@
 # Error handling
 
-This page lists the errors of both crates: the variants of `KmsAeadError` and the codes of the
-library, what may be retried, the errors of `kms-aead-keyring`, and what an error never carries.
-Read it to decide how a caller reacts to a failure; the [Incident runbook](./production/runbook.md)
-covers what an operator does about one.
-
 Every fallible call returns `KmsAeadResult<T>`, whose error is `kms_aead::errors::KmsAeadError`:
 
 - `SystemError`: the configuration or the environment, such as invalid provider options or a KMS
@@ -19,7 +14,8 @@ Every fallible call returns `KmsAeadResult<T>`, whose error is `kms_aead::errors
 - `SignatureError`: a signature could not be made, read or verified, or a KMS refused a sign or
   public-key request; never retried.
 
-The enum is `#[non_exhaustive]`, so a `match` on it needs a `_` arm.
+The enum is `#[non_exhaustive]`, so a `match` on it needs a `_` arm. What an operator does about a
+failure is in the [Incident runbook](./production/runbook.md).
 
 ## Codes
 

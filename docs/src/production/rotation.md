@@ -8,9 +8,8 @@ Two keys rotate, on their own schedules:
   again under it before the old version is disabled.
 
 Both run without downtime, since the old key keeps decrypting until one of the last steps
-retires or disables it, and a check runs before that step. This page walks through each rotation
-and links to the procedure of each step. How often to rotate is in
-[Rotation cadence](#rotation-cadence).
+retires or disables it, and a check runs before that step. How often to rotate is in [Rotation
+cadence](#rotation-cadence).
 
 ## DEK rotation
 
@@ -139,7 +138,7 @@ encrypts a DEK.
 
 The record keeps the KEK version of each encrypted DEK, as the KMS reported it when it encrypted the
 DEK: `KeyVersion::kek_version`. `reencrypt_deks` returns one `DekReencryption` per version, with the
-KEK version its DEK was under before and the one it is under after the call, and `kek_versions_in_use`
+KEK version its DEK was under before and the one it is under after the call. `kek_versions_in_use`
 of the record lists every KEK version the record's DEKs are under. Before the old KEK version is
 disabled, the record that `Keyring::reload` returns must list the new version alone, which needs no
 KMS call. Once the old version is disabled, `reencrypt_deks` runs again: it decrypts every DEK
@@ -212,18 +211,18 @@ registry.admin(disabled, TENANT).await?.reencrypt_deks().await?;
 Under Cloud KMS, a `reencrypt_deks` that ran before the new primary version had propagated reports
 the old version as the one the DEK is under after the call, and the record keeps listing it: run
 `reencrypt_deks` again once the rotation has propagated. Under Vault Transit,
-`min_decryption_version` disables every version below it at once, which is why the check asks for
-the new version alone.
+`min_decryption_version` disables every version below it at once, so the check asks for the new
+version alone.
 
 The whole procedure, with the application's own DEKs and keysets, is in
 [Re-encrypt DEKs after a KEK rotation](./reencrypt-deks.md).
 
 ### A KEK version the KMS did not report
 
-A `None` among the versions in use stands for the DEKs whose KMS reported no version: every DEK
-under AWS KMS, and under a KMS with versions, a version that is unknown, as with an application's
-own provider that returns none. A Cloud KMS or Vault Transit response without a key version is
-logged at `WARN`, see [Events](../observability/spans-and-events.md#events). `reencrypt_deks` keeps such a DEK at
+A `None` among the versions in use stands for the DEKs whose KMS reported no version. That is every
+DEK under AWS KMS. Under a KMS with versions it is a DEK whose version is unknown, as with an
+application's own provider that returns none. A Cloud KMS or Vault Transit response without a key
+version is logged at `WARN`, see [Events](../observability/spans-and-events.md#events). `reencrypt_deks` keeps such a DEK at
 `None`, so the check before the disable never passes. The procedure in
 [Re-encrypt DEKs after a KEK rotation](./reencrypt-deks.md)
 then goes from step 2 to step 4, and the check after the disable, step 6, is the only one.
@@ -284,9 +283,10 @@ rotation.
 
 ### The KEK
 
-The KEK rotates in the KMS, and before the old version is disabled, the DEKs stored in the values
-and apart from them are encrypted again under its new version with `reencrypt_encrypted_dek`, once
-per distinct encrypted DEK, and the application's own encrypted keysets through the provider. No
-value is decrypted. The procedure, when the sweep starts, its pacing, the checks and a rollback are
-in [Re-encrypt DEKs after a KEK rotation](./reencrypt-deks.md), and the alerts are those of
+The KEK rotates in the KMS. Before the old version is disabled, the DEKs stored in the values and
+apart from them are encrypted again under its new version with `reencrypt_encrypted_dek`, once per
+distinct encrypted DEK. The application's own encrypted keysets are encrypted again through the
+provider, also before the disable. No value is decrypted. The procedure, when the sweep starts, its
+pacing, the checks and a rollback are in
+[Re-encrypt DEKs after a KEK rotation](./reencrypt-deks.md). The alerts are those of
 [During a KEK rotation](./monitoring.md#during-a-kek-rotation), on `kms_aead.kms.duration`.

@@ -8,9 +8,8 @@ Without a cache, every read of a value decrypts its DEK with one KMS call, and e
 - store-less DEK reuse, with a `DekReusePolicy`, where one DEK encrypts many values, so a write
   calls the KMS only when the DEK is renewed.
 
-This page specifies both, with their defaults and limits. To choose between them for a workload and
-to read the KMS call counts they save, read [Cut KMS calls with a DEK cache and DEK
-reuse](./use-cases/fewer-kms-calls.md) first.
+To choose between them for a workload and to read the KMS call counts they save, read
+[Cut KMS calls with a DEK cache and DEK reuse](./use-cases/fewer-kms-calls.md) first.
 
 ## DEK cache
 
@@ -44,11 +43,10 @@ let envelope = KmsAeadEnvelope::<LocalKmsProvider<Ring>, Ring>::with_options(
 
 `decrypt`, `beacon` and the `*_with_encrypted_dek` calls decrypt through the envelope's cache, and
 a store-less `encrypt` keeps its DEK there. `Clone` shares the same cache, so one cache may serve
-several envelopes and several KEKs: an entry serves only a lookup that names the same KEK, and a
-key decrypted under one KEK never reaches a caller with the provider of another. A lookup, through
-`DekCache::with_dek` or an envelope call that decrypts, needs a `KmsAeadDecryptionProvider`, so the
-envelope of a producer over a `PublicKeyKekProvider` puts its DEK in a cache it shares and reads
-back only its own store-less DEK from it, to encrypt with it.
+several envelopes and several KEKs: an entry serves only a lookup that names the same KEK. A lookup,
+through `DekCache::with_dek` or an envelope call that decrypts, needs a `KmsAeadDecryptionProvider`.
+A producer's envelope, over a `PublicKeyKekProvider`, therefore puts its DEK in a cache it shares,
+but reads back from that cache only its own store-less DEK, to encrypt with it.
 
 The cache:
 
@@ -57,8 +55,7 @@ The cache:
 - holds at most `max_entries` entries, 1024 by default, and evicts the oldest entry past it;
 - makes one provider call for concurrent misses of the same key, and every caller receives its
   result, the key or the error;
-- keeps no entry for a failed decryption, so during a KMS outage every call fails as fast as the KMS
-  does;
+- keeps no entry for a failed decryption, so the next call tries the KMS again;
 - zeroises a key when its entry leaves the cache: once it is evicted, invalidated, cleared, or
   purged after it expired.
 
@@ -110,7 +107,7 @@ scope: a `KekRef` built by hand that differs from it matches no entry.
 
 ### Key lifetime
 
-The cache runs no thread and no task of its own. Expired entries are dropped at the next call on
+The cache runs no thread or task of its own. Expired entries are dropped at the next call on
 the cache, at `purge_expired`, or when the last clone of the cache is dropped. With no calls, the
 bytes of an expired key stay in memory. An application whose process can sit idle while the cache
 holds keys, and that needs the TTL to bound their lifetime in memory, calls `purge_expired` on a
@@ -135,7 +132,7 @@ tokio::spawn(async move {
 
 A key reaches the caller only inside the closure of `DekCache::with_dek`, and stays intact until
 the closure returns, whatever leaves the cache meanwhile. The closure must not keep a copy of the
-key: a copy taken out of it outlives the cache's control of its lifetime.
+key: the cache cannot zeroise that copy.
 
 ## Store-less DEK reuse
 
@@ -213,9 +210,9 @@ at most 3 × 2^24 blocks beside the 2^34 blocks of the default.
 
 ### The DEK lives in the cache
 
-The envelope keeps only the encrypted DEK. Its plaintext lives in the envelope's `DekCache`, which a
-store-less envelope always has: `DekCache::new(DekCacheOptions::new())` unless the options give it
-another, and `INVALID_DEK_REUSE_POLICY` beside `DekCache::disabled()`.
+The envelope keeps only the encrypted DEK. Its plaintext is in the envelope's `DekCache`. A
+store-less envelope always has one: `DekCache::new(DekCacheOptions::new())` unless the options give
+it another. With `DekCache::disabled()` it fails to build with `INVALID_DEK_REUSE_POLICY`.
 
 The first encryption after the DEK has left the cache renews it. So the DEK is renewed:
 
@@ -223,17 +220,17 @@ The first encryption after the DEK has left the cache renews it. So the DEK is r
 - when the cache evicts it for capacity;
 - after `invalidate` with `envelope.provider().kek()`, or after `clear`.
 
-A store-less `encrypt` never decrypts a DEK. A writer that renewed the DEK and finds it gone from
-the cache before it encrypts, evicted by a concurrent call or past a short TTL, encrypts with the
-DEK its renewal generated and puts it back in the cache, so a store-less writer over a
-`PublicKeyKekProvider`, which has no decryption, works as any other. An `invalidate` or `clear` that
-lands while a writer renews stops that writer from caching the new DEK: it encrypts with the DEK it
-generated, and the next writer renews.
+A store-less `encrypt` never decrypts a DEK. The DEK a writer has just renewed can leave the cache
+before the writer encrypts, evicted by a concurrent call or past a short TTL. The writer then
+encrypts with the DEK its renewal generated and puts it back in the cache. A store-less writer over
+a `PublicKeyKekProvider`, which has no decryption, therefore works as any other. An `invalidate` or
+`clear` that runs while a writer renews stops that writer from caching the new DEK: it encrypts
+with the DEK it generated, and the next writer renews.
 
 In a cache shared with readers, size `max_entries` above the number of distinct DEKs read per
-TTL, or give the writer a cache of its own, otherwise reads evict the writer's DEK and it renews
+TTL, or give the writer a cache of its own. Otherwise reads evict the writer's DEK and it renews
 more often than the policy says.
 
-A writer that falls quiet leaves its DEK in memory until the cache's next call or
+A writer that stops writing leaves its DEK in memory until the cache's next call or
 `purge_expired`, see [Key lifetime](#key-lifetime). The values encrypted while the cache holds the
 DEK are readable by whoever reads the process's memory in that window.

@@ -75,7 +75,7 @@ In short:
   for `Arc<P>` and `&P` of every provider `P` that implements them, every method forwarded, so that
   one provider serves many keyrings, envelopes or signers. An application's own impl of one of
   these traits for a reference to its provider, such as `impl KmsAeadEncryptionProvider for
-  &MyProvider`, conflicts with them and is deleted. `AwsKmsProvider` and `AwsKmsSigningProvider`
+  &MyProvider`, conflicts with them and has to be deleted. `AwsKmsProvider` and `AwsKmsSigningProvider`
   are `Clone`, and a clone shares the SDK client.
 - An administrative write refuses a keyring record that holds a member this release does not know,
   at any depth, with `KeyringError::RecordInvalid` and the reason
@@ -83,25 +83,25 @@ In short:
   such a record from its own fields, so it dropped the members a later release added, and a
   signing admin signed what was left. Readers still read the record. No record that 0.30 to 0.33
   wrote holds such a member.
-- The Firestore store reads a record from its document's fields alone. It also read the
+- The Firestore store reads a record from its document's fields alone. Before 0.34 it also read the
   `_firestore_id`, `_firestore_full_id`, `_firestore_created` and `_firestore_updated` fields that
-  firestore-rs adds to a document, which went into the record's canonical digest, and which an
-  administrative write would refuse as unknown members.
-- Under `RecordSignaturePolicy::Required`, `KeyringRegistry::create`, `open_or_create` where it
-  would create the record, and every write of a `KeyringAdmin` without a record signer,
-  `dangerously_unsign_record` included, fail with `KeyringError::RecordSignerMissing` before any
-  KMS call or store write; `open_or_create` reads the store once first and refuses only when that
-  read finds no record. They wrote and cached an unsigned record, which every reader under the policy
-  refused. Create keyrings with `create_signed` or `open_or_create_signed`, give an admin a signer
-  with `with_record_signer`, and move the admin's registry to `VerifyIfSigned` before
-  `dangerously_unsign_record`.
+  firestore-rs adds to a document. Those went into the record's canonical digest, and an
+  administrative write would refuse them as unknown members.
+- Under `RecordSignaturePolicy::Required`, these calls fail with `KeyringError::RecordSignerMissing`
+  before any KMS call or store write: `KeyringRegistry::create`, `open_or_create` where it would
+  create the record, and every write of a `KeyringAdmin` without a record signer,
+  `dangerously_unsign_record` included. `open_or_create` reads the store once first and refuses only
+  when that read finds no record. Before 0.34 these calls wrote and cached an unsigned record, which
+  every reader under the policy refused. Create keyrings with `create_signed` or
+  `open_or_create_signed`, give an admin a signer with `with_record_signer`, and move the admin's
+  registry to `VerifyIfSigned` before `dangerously_unsign_record`.
 - When the process has seen a signed record deleted, a `create` under its id is checked against
   that record before the write. An unsigned create fails with `RecordSignatureRemoved`, as before,
-  and now leaves the store without a record. It was written first.
+  and now leaves the store without a record. Before 0.34 the record was written first.
 - `sweep::reencrypt_records_batched` counts every candidate of a batch in `failed` when the batch
   returns more or fewer outcomes than it was given candidates, and counts none of its outcomes.
-  It took the outcomes up to the number of candidates, so errors among the extra ones went
-  uncounted.
+  Before 0.34 it took the outcomes up to the number of candidates, so errors among the extra ones
+  went uncounted.
 - `KeyringAdmin::export_bigquery_keyset` is on an admin with a record signer too. It was on a
   `NoRecordSigner` admin only, so an administration that signs its records could not export to
   BigQuery.
@@ -125,8 +125,8 @@ In short:
   before holds such an id, see
   [Keyring key ids](https://kms-aead-rust.abdolence.dev/formats/keyring-records.html#keyring-key-ids).
 - The Firestore store writes every `null` member of a record as a field of Firestore's null type.
-  It left them out of the document, as firestore-rs does with a JSON `null`, so from 0.31 on every
-  signed record on Firestore read back with another canonical digest and failed with
+  Earlier releases left them out of the document, as firestore-rs does with a JSON `null`, so from
+  0.31 on every signed record on Firestore read back with another canonical digest and failed with
   `RecordSignatureInvalid`, caused by `SIGNATURE_INVALID`. To repair a signed record written
   before, load it through the store and write it back at the revision it was loaded at, with
   `KeyringStore::load` and then `compare_and_swap(&stored.record, Some(&stored.revision))`. `load`

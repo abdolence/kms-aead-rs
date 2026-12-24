@@ -3,9 +3,7 @@
 Keyring values are in Tink's wire format, so Tink and BigQuery's AEAD functions read the values the
 keyring writes, and the keyring reads theirs, given the same keys under the same key ids.
 
-This page is the keyring reference for `Interop::BigQuery`, `Interop::Tink` and the keyset exports:
-the wire format, the interop checks and the contract of the export calls. For an end-to-end
-walkthrough with the queries and a Tink reader, read
+For an end-to-end walkthrough with the queries and a Tink reader, read
 [Decrypt columns in BigQuery SQL or with Tink](../use-cases/bigquery-and-tink.md).
 
 ## Wire format
@@ -54,9 +52,9 @@ decrypts with Cloud KMS only. A field BigQuery also decrypts is declared with
 
 The check runs on an encryptor's `encrypt` and `encrypt_deterministic`, before encrypting, and fails
 with `KeyringError::Interop` naming the first requirement broken. Values already written always
-decrypt: only encrypting checks. So a `change_algorithm` away from AES-256-GCM, or a keyring on
-another KMS, fails the next write of the field instead of silently writing values BigQuery cannot
-read.
+decrypt, since only encryption is checked. So a `change_algorithm` away from AES-256-GCM, or a
+keyring on another KMS, fails the next write of the field instead of writing a value BigQuery
+cannot read.
 
 ```rust
 use kms_aead::backends::Ring;
@@ -145,8 +143,9 @@ BigQuery reads keyring values through `KEYS.KEYSET_CHAIN`, which takes a Tink ke
 Cloud KMS key. `KeyringAdmin::export_bigquery_keyset` builds that keyset from the keyring's
 versions, on a keyring whose provider is `GcpKmsProvider`, under the `bigquery-export` feature,
 which implies `admin`. The bytes it returns are the Cloud KMS ciphertext of Tink's serialised
-`Keyset` message, encrypted with no associated data, without the `EncryptedKeyset` message Tink's
-own keyset readers take, see [Exporting a keyset to Tink](#exporting-a-keyset-to-tink):
+`Keyset` message, encrypted with no associated data. They are not wrapped in the `EncryptedKeyset`
+message that Tink's own keyset readers take, see
+[Exporting a keyset to Tink](#exporting-a-keyset-to-tink):
 
 ```rust,no_run
 use kms_aead::backends::Ring;
@@ -218,10 +217,10 @@ export with `RecordRegressed`, and a missing one with `RecordMissing`.
 
 A keyset is a copy of the record at the time of the export. A `Readable` keyset exported while a
 version is pending already holds it, so the order of a rotation is: `rotate`, export the
-`Readable` keysets again, wait, `promote`. Values encrypted under the new version then read in
-BigQuery from the first one. After `mark_compromised`, whose replacement is active at once, the
-replacement's values do not read, and the compromised version stays in a keyset exported before
-it, until the keyset is exported again.
+`Readable` keysets again, wait, `promote`. BigQuery then reads values encrypted under the new
+version from the first one. `mark_compromised` makes its replacement active at once. Until the
+keyset is exported again, the replacement's values do not read, and a keyset exported before the
+call still holds the compromised version.
 
 A KEK rotation changes no key inside a keyset and leaves the keyset under the KEK version that
 encrypted it at the export, so `KEYS.KEYSET_CHAIN` fails once that version is disabled. Export
@@ -254,9 +253,9 @@ The requirements:
 - a value whose key id is not in the keyset fails to decrypt, and reads as `NULL` under
   `SAFE.AEAD.DECRYPT_STRING`;
 - the keyset is encrypted with no associated data, since `KEYS.KEYSET_CHAIN` decrypts with none.
-  What the KMS decrypts from it is a serialised Tink keyset, which is no serialised Tink key, so
-  copied into a record as a version's encrypted DEK it decrypts nothing and fails with
-  `INVALID_KEY_FORMAT`;
+  The KMS decrypts the encrypted keyset to a serialised Tink keyset, which is no serialised Tink
+  key. An encrypted keyset copied into a record as a version's encrypted DEK therefore decrypts
+  nothing and fails with `INVALID_KEY_FORMAT`;
 - the export decrypts each selected version through the provider and never through the DEK cache,
   so the keys stay in the process for the call only. Its span records `dek_cache` as `bypassed`.
 
