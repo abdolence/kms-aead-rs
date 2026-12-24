@@ -65,10 +65,10 @@ impl StreamFormat {
     /// with its header: the chunks that cover the range and the stored bytes to fetch for them,
     /// with the range and the stored length kept in the plan. `..` is the whole plaintext.
     ///
-    /// `stored_len` is the store's word, and so is the plaintext length the rules derive from it,
-    /// until the final chunk decrypts. A range that ends at that plaintext length covers the final
-    /// chunk, an empty one included, so decrypting its plan authenticates the length. Any other
-    /// empty range gives an empty plan at the chunk that holds the range's start.
+    /// `stored_len` is what the store reports. It and the plaintext length the rules derive from it
+    /// are unverified until the final chunk decrypts. A range that ends at that plaintext length
+    /// covers the final chunk, an empty one included, so decrypting its plan authenticates the
+    /// length. Any other empty range gives an empty plan at the chunk that holds the range's start.
     ///
     /// The plan needs no key, so a caller plans and validates the length before any KMS call,
     /// fetches [`ciphertext()`](ChunkReadPlan::ciphertext), then makes a decryptor and gives it
@@ -245,10 +245,9 @@ impl StreamLayout {
     }
 }
 
-/// A chunk read plan: the answer to the question which stored bytes cover a plaintext range.
-/// It holds the range itself, the chunk indices to decrypt, the bytes of the stored value to fetch,
-/// and where the first of those chunks starts in the plaintext, all from the stored length the
-/// plan was made for.
+/// A chunk read plan: which stored bytes cover a plaintext range. It holds the range itself, the
+/// chunk indices to decrypt, the bytes of the stored value to fetch, and where the first of those
+/// chunks starts in the plaintext, all from the stored length the plan was made for.
 ///
 /// Only a form makes one, from [`StreamFormat::plan_chunk_read`] or
 /// [`StreamFormat::plan_final_chunk_read`], and

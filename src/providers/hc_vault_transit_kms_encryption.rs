@@ -109,8 +109,8 @@ pub struct HcVaultTransitProviderOptions {
     /// Address of the Vault server, such as `https://vault.example.com:8200`.
     pub address: String,
 
-    /// Token sent with every request. Without one the requests carry no token, which is what a
-    /// Vault Agent or Vault Proxy with `use_auto_auth_token` expects.
+    /// Token sent with every request. Without one the requests carry no token, as a Vault Agent or
+    /// Vault Proxy with `use_auto_auth_token` expects.
     pub token: Option<HcVaultTransitToken>,
 
     /// Vault Enterprise namespace the mount belongs to.

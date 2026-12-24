@@ -37,12 +37,14 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::NoActiveVersion`]; [`KeyringError::Interop`] with the requirement
-    /// [`Format`](InteropRequirement::Format) when `aad` carries an
-    /// [`Interop`](crate::Interop), since neither BigQuery nor Tink reads a streamed value;
-    /// [`KeyringError::KmsAead`] with `STREAM_ALGORITHM` when the active version's algorithm is
-    /// not AES-256-GCM, before any KMS call; and the provider's error when the version's key is not
-    /// in the DEK cache and cannot be decrypted.
+    /// - [`KeyringError::NoActiveVersion`];
+    /// - [`KeyringError::Interop`] with the requirement [`Format`](InteropRequirement::Format) when
+    ///   `aad` carries an [`Interop`](crate::Interop), since neither BigQuery nor Tink reads a
+    ///   streamed value;
+    /// - [`KeyringError::KmsAead`] with `STREAM_ALGORITHM` when the active version's algorithm is
+    ///   not AES-256-GCM, before any KMS call;
+    /// - the provider's error when the version's key is not in the DEK cache and cannot be
+    ///   decrypted.
     pub async fn stream_encryptor(&self, aad: &FieldAad) -> KeyringResult<StreamEncryptor<B>> {
         let keyring = self.keyring;
         let call = KeyringCall::new(

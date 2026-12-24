@@ -112,11 +112,13 @@ impl LocalKek {
         Self::decode(version, material, format, "secret", "the secret")
     }
 
-    /// Reads the key in `format` from the environment variable `variable`: the standard base64 of
-    /// the 32 bytes under [`SymmetricKeyFormat::Base64`], as 0.30's `from_env` read it, or the
-    /// variable's bytes as the key under [`SymmetricKeyFormat::Raw`], which an environment holds
-    /// only when none of them is `0x00`, or the JSON of an `oct` JWK under
-    /// [`SymmetricKeyFormat::Jwk`].
+    /// Reads the key in `format` from the environment variable `variable`. The variable holds:
+    ///
+    /// - under [`SymmetricKeyFormat::Base64`], the standard base64 of the 32 bytes, as 0.30's
+    ///   `from_env` read it;
+    /// - under [`SymmetricKeyFormat::Raw`], the key bytes themselves, which an environment holds
+    ///   only when none of them is `0x00`;
+    /// - under [`SymmetricKeyFormat::Jwk`], the JSON of an `oct` JWK.
     ///
     /// The variable stays in the process environment for the life of the process: the same
     /// user can read it through `/proc/<pid>/environ`, and every child process inherits it.
@@ -140,11 +142,13 @@ impl LocalKek {
         Self::decode(version, content, format, "env", &origin)
     }
 
-    /// Reads the key in `format` from the file at `path`: the standard base64 of the 32 bytes under
-    /// [`SymmetricKeyFormat::Base64`], as 0.30's `from_file` read it, with trailing whitespace such
-    /// as an editor's final newline allowed, or the 32 bytes as they are under
-    /// [`SymmetricKeyFormat::Raw`], or the JSON of an `oct` JWK under [`SymmetricKeyFormat::Jwk`].
-    /// A symbolic link is followed.
+    /// Reads the key in `format` from the file at `path`. A symbolic link is followed. The file
+    /// holds:
+    ///
+    /// - under [`SymmetricKeyFormat::Base64`], the standard base64 of the 32 bytes, as 0.30's
+    ///   `from_file` read it, with trailing whitespace such as an editor's final newline allowed;
+    /// - under [`SymmetricKeyFormat::Raw`], the 32 bytes as they are;
+    /// - under [`SymmetricKeyFormat::Jwk`], the JSON of an `oct` JWK.
     ///
     /// The opened file must be a regular file of at most 32 KiB; both are checked on the opened
     /// file before it is read, so a file swapped in after the open is never read. No permission
@@ -155,7 +159,8 @@ impl LocalKek {
     ///
     /// `LOCAL_KEK_SOURCE` when the file cannot be read, is not a regular file, is not standard
     /// base64 where base64 is expected or is not an `oct` JWK where one is expected, and
-    /// `LOCAL_KEK_LENGTH` when it is larger than 32 KiB or the key is not 32 bytes. The error names the path, never the content.
+    /// `LOCAL_KEK_LENGTH` when the file is larger than 32 KiB or the key is not 32 bytes. The error
+    /// names the path, never the content.
     pub fn from_file(
         version: LocalKekVersion,
         path: &Path,

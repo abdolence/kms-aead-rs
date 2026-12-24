@@ -87,17 +87,17 @@ impl AdapterError {
 ///
 /// - `poll_write` first drives the encrypted bytes still unwritten, the header among them, into the
 ///   sink, and returns `Pending` while the sink does, before it takes any byte of `buf`. Then it
-///   takes from `buf` at most what the chunk in progress still takes, and returns `Ready(n)` on
-///   the same call; a chunk it fills is encrypted on that call, and its bytes are driven into the
-///   sink by the next call, whichever of `poll_write`, `poll_flush` or `poll_shutdown` comes;
+///   takes from `buf` at most what the chunk in progress still takes, and returns `Ready(n)` on the
+///   same call. A chunk it fills is encrypted on that call, and its bytes are driven into the sink
+///   by the next call, whichever of `poll_write`, `poll_flush` or `poll_shutdown` comes;
 /// - `poll_flush` writes the encrypted bytes still unwritten and flushes the sink. It encrypts
 ///   nothing: only the final chunk is short, so up to `STREAM_CHUNK_LEN - 1` bytes of plaintext
 ///   stay in the writer, and a reader of the sink sees the header and the full chunks only;
 /// - `poll_shutdown` encrypts the plaintext still held as the final chunk, writes it, flushes the
 ///   sink and shuts it down, resuming where it was after each `Pending`. Once it has returned
-///   `Ready(Ok(()))` it does so again, and a `poll_write` after the shutdown has started fails
-///   with `ErrorKind::BrokenPipe`. A value is complete through the shutdown and in no other way:
-///   a writer dropped before it leaves a value no reader decrypts whole.
+///   `Ready(Ok(()))`, it returns that again, and a `poll_write` after the shutdown has started
+///   fails with `ErrorKind::BrokenPipe`. Only the shutdown completes a value: a writer dropped
+///   before it leaves a value no reader decrypts whole.
 ///
 /// An error of the encryptor, `STREAM_LENGTH` for a full chunk at index 2^38 - 1 or `ENCRYPT`, is
 /// an `io::Error` of kind `Other` that carries the `KmsAeadError` as its inner error, which
@@ -369,13 +369,16 @@ impl<B, W> Debug for EncryptingWriter<B, W> {
 ///   nothing filled. The length is authenticated there alone, where the final chunk has
 ///   decrypted. A reader stopped before it has authenticated the chunks it yielded and nothing of
 ///   the length, and [`plaintext_len_read`](Self::plaintext_len_read) says how far it got;
-/// - a source that ends at a chunk boundary, or less than a tag into a chunk, is `STREAM_LENGTH`
-///   as an `io::Error` of kind `UnexpectedEof`, a source of more chunks than a value holds
-///   `STREAM_LENGTH` of kind `InvalidData`, a chunk that is not authentic `DECRYPT` of kind
-///   `InvalidData`, and a backend that refuses the key `DECRYPT_KEY` of kind `Other`, each
-///   carrying the `KmsAeadError` as its inner error. A cut or unauthentic value is never a clean
-///   end: every read after the error returns it again. An error of the source is returned as the
-///   source gave it, and every later read fails with `ErrorKind::BrokenPipe`.
+/// - the reader's own failures are `io::Error`s that carry the `KmsAeadError` as their inner error:
+///   - `STREAM_LENGTH` of kind `UnexpectedEof` for a source that ends at a chunk boundary, or less
+///     than a tag into a chunk;
+///   - `STREAM_LENGTH` of kind `InvalidData` for a source of more chunks than a value holds;
+///   - `DECRYPT` of kind `InvalidData` for a chunk that is not authentic;
+///   - `DECRYPT_KEY` of kind `Other` for a backend that refuses the key.
+///
+///   A cut or unauthentic value is never a clean end: every read after the error returns it again.
+///   An error of the source is returned as the source gave it, and every later read fails with
+///   `ErrorKind::BrokenPipe`.
 ///
 /// `Send` when `R` is. `Debug` shows the chunk index and the bytes read, no key.
 pub struct DecryptingReader<B, R> {

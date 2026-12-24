@@ -340,13 +340,17 @@ impl VerifyingKey {
         self.key_id.as_u32().to_be_bytes() == self.thumbprint.0[..4]
     }
 
-    /// The key in `format`: the raw key for [`Raw`](PublicKeyFormat::Raw), 32 bytes for Ed25519
-    /// and the 65-byte uncompressed point for P-256; the SubjectPublicKeyInfo for
-    /// [`SpkiDer`](PublicKeyFormat::SpkiDer); its `PUBLIC KEY` PEM block for
-    /// [`SpkiPem`](PublicKeyFormat::SpkiPem), as UTF-8; and for [`Jwk`](PublicKeyFormat::Jwk)
-    /// the UTF-8 JSON of the JWK with `kty`, `crv`, `x` (and `y`), `kid`, `use: "sig"` and
-    /// `alg`, and `kms_aead_key_id` when the id was set. [`VerifyingKeySet::to_jwks`] writes a
-    /// whole set.
+    /// The key in `format`:
+    ///
+    /// - [`Raw`](PublicKeyFormat::Raw): the raw key, 32 bytes for Ed25519 and the 65-byte
+    ///   uncompressed point for P-256;
+    /// - [`SpkiDer`](PublicKeyFormat::SpkiDer): the SubjectPublicKeyInfo;
+    /// - [`SpkiPem`](PublicKeyFormat::SpkiPem): the SubjectPublicKeyInfo as a `PUBLIC KEY` PEM
+    ///   block, in UTF-8;
+    /// - [`Jwk`](PublicKeyFormat::Jwk): the UTF-8 JSON of the JWK with `kty`, `crv`, `x` (and `y`),
+    ///   `kid`, `use: "sig"` and `alg`, and `kms_aead_key_id` when the id was set.
+    ///
+    /// [`VerifyingKeySet::to_jwks`] writes a whole set.
     ///
     /// # Errors
     ///
@@ -597,12 +601,12 @@ impl VerifyingKeySet {
         )
     }
 
-    /// Reads a JWK Set, strictly, since the set is a trust root and an entry that cannot be used
-    /// is a misconfiguration: every key is `OKP`/`Ed25519` or `EC`/`P-256` with its coordinates,
-    /// `use` is `sig` or absent, `key_ops` holds `verify` or is absent, `alg` is the key's or
-    /// absent, and `d` is absent. `kms_aead_key_id` is the key id the publisher set; without it
-    /// the id is derived. Members the library does not know are ignored, as RFC 7517 requires,
-    /// and a `kid` is not trusted.
+    /// Reads a JWK Set strictly, since the set is a trust root and an entry that cannot be used is
+    /// a misconfiguration. Every key must be `OKP`/`Ed25519` or `EC`/`P-256` with its coordinates,
+    /// with `use` `sig` or absent, `key_ops` holding `verify` or absent, `alg` the key's or absent,
+    /// and `d` absent. `kms_aead_key_id` is the key id the publisher set; without it the id is
+    /// derived. Members the library does not know are ignored, as RFC 7517 requires, and a `kid` is
+    /// not trusted.
     ///
     /// # Errors
     ///

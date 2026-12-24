@@ -13,10 +13,10 @@ use crate::{DataEncryptionKey, EncryptedDataEncryptionKey, KmsAeadResult};
 /// of a provider that writes. [`KmsAeadDecryptionProvider`] adds the half that reads.
 ///
 /// A provider that implements this trait alone encrypts and never decrypts, such as
-/// [`PublicKeyKekProvider`](crate::providers::PublicKeyKekProvider), which holds the public half
-/// of an asymmetric KEK: an envelope over it has the calls that encrypt and none that decrypts a
-/// DEK or decrypts a value, and no keyring opens over it. Every other built-in provider implements
-/// both traits.
+/// [`PublicKeyKekProvider`](crate::providers::PublicKeyKekProvider), which holds the public half of
+/// an asymmetric KEK. An envelope over such a provider has the calls that encrypt and none that
+/// decrypts a DEK or a value, and no keyring opens over it. Every other built-in provider
+/// implements both traits.
 ///
 /// Applications may implement it, for a KMS of their own or as a wrapper around another
 /// provider, such as a cache. A wrapper returns the inner provider's [`kek`](Self::kek), and
@@ -55,9 +55,9 @@ pub trait KmsAeadEncryptionProvider: Send + Sync {
     ) -> impl Future<Output = KmsAeadResult<EncryptedDataEncryptionKey>> + Send;
 
     /// `len` random bytes from the KMS's own generator, for a provider configured to use it.
-    /// `Ok(None)` means the caller generates the key with its crypto backend, which is what the
-    /// default implementation returns. The caller checks the length and fails with
-    /// `INVALID_KEY_LENGTH` when the KMS returned another one.
+    /// `Ok(None)`, the default implementation's result, means the caller generates the key with its
+    /// crypto backend. The caller checks the length and fails with `INVALID_KEY_LENGTH` when the
+    /// KMS returned another one.
     fn generate_key_material(
         &self,
         len: usize,

@@ -74,13 +74,13 @@ pub enum KeyringError {
     /// The write is safe to retry: it takes a new encryptor from
     /// [`Keyring::encryptor`](crate::Keyring::encryptor) and runs again. The reload that returned
     /// this error took the store's record, so the new encryptor finds the value current or encrypts
-    /// it under the active version. Inside `reload_min_interval` of another such reload, which
-    /// bounds the store reads that values under unknown or pending key ids cause, the cached record
-    /// may still hold the version as pending, and the retry fails the same way until the next
-    /// reload, a watch signal or the record TTL. When the store's record itself holds the version
-    /// as pending, as for a value from another keyring whose key id is pending here or after a
-    /// restore from an older backup, every retry fails with `ENCRYPTOR_OUTDATED`, at no more than
-    /// one store read per `reload_min_interval`. A sweep counts the record as failed.
+    /// it under the active version. `reload_min_interval` bounds the store reads that values under
+    /// unknown or pending key ids cause. Within that interval after an earlier such reload, the
+    /// cached record may still hold the version as pending, and the retry fails the same way until
+    /// the next reload, a watch signal or the record TTL. When the store's record itself holds the
+    /// version as pending, as for a value from another keyring whose key id is pending here or
+    /// after a restore from an older backup, every retry fails with `ENCRYPTOR_OUTDATED`, at no
+    /// more than one store read per `reload_min_interval`. A sweep counts the record as failed.
     EncryptorOutdated(KeyVersionError),
     /// A value or beacon whose key id belongs to another purpose.
     KeyPurposeMismatch(KeyPurposeMismatchError),
@@ -609,10 +609,13 @@ pub enum RecordInvalidReason {
     /// A `signature` member that is not the standard base64 of a detached signature,
     /// `[0x01][key id: u32 BE][signature]`.
     MalformedSignature,
-    /// The version's re-encryption range does not fit its state: a pending version with one, an
-    /// active version without one or with an end, or a decrypt-only or retired version without one;
-    /// or it starts at epoch 0, ends where or before it starts, or lies past the record's
-    /// re-encryption epoch.
+    /// The version's re-encryption range does not fit its state, or is itself invalid:
+    ///
+    /// - a pending version with a range;
+    /// - an active version without one, or with one that has an end;
+    /// - a decrypt-only or retired version without one;
+    /// - a range that starts at epoch 0, ends where or before it starts, or lies past the record's
+    ///   re-encryption epoch.
     ReencryptRangeInvalid(KeyId),
     /// Two versions, the one named and an earlier one, hold the same encrypted DEK bytes: a key
     /// filed under a second id, such as a MAC key copied into a beacon version.

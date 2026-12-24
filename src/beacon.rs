@@ -115,9 +115,8 @@ impl BeaconBits {
 ///
 /// It holds the bytes to store, which [`value`](Self::value) and [`into_value`](Self::into_value)
 /// return. Bytes read back become a beacon through `TryFrom<Vec<u8>>`, which checks the prefix and
-/// the length. Equality compares the bytes, which is what a lookup by beacon does: equal beacons
-/// under one key and one context come from equal plaintexts, or from a collision of the
-/// truncated HMAC.
+/// the length. Equality compares the bytes, as a lookup by beacon does: equal beacons under one key
+/// and one context come from equal plaintexts, or from a collision of the truncated HMAC.
 ///
 /// `Debug` shows the key id only. serde serialises it as bytes, and the `postgres` and `sqlx`
 /// features store it as `BYTEA`, as for [`Encrypted`](crate::Encrypted).

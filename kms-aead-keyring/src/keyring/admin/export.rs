@@ -31,9 +31,9 @@ pub enum KeysetSelection {
     /// and Tink decrypt a value under the key its prefix names, so one keyset reads the values of
     /// every version it holds.
     Readable(Purpose),
-    /// The one version, as the primary, also when it is compromised, and never a pending one:
-    /// the keyset of `DETERMINISTIC_ENCRYPT` for the probe of one version, since BigQuery
-    /// encrypts under the primary, and of a read through a compromised version.
+    /// The one version, as the primary, also when it is compromised, and never a pending one. It is
+    /// the keyset of `DETERMINISTIC_ENCRYPT` for the probe of one version, since BigQuery encrypts
+    /// under the primary, and of a read through a compromised version.
     Single(KeyId),
 }
 
@@ -127,8 +127,8 @@ where
     /// BigQuery's `KEYS.KEYSET_CHAIN` in the KMS key's location. An administrative call: it
     /// decrypts every selected key through the provider, never through the
     /// [`DekCache`](kms_aead::cache::DekCache), and encrypts the keyset, so it needs the KMS key's
-    /// encrypt and decrypt rights, and the process holds the selected keys for the duration of
-    /// the call only.
+    /// encrypt and decrypt rights. The process holds the selected keys for the duration of the call
+    /// only.
     ///
     /// The versions are selected from the record read from the store for this call, checked
     /// forward-only as a revalidation is, and taken as the cached record: a version another
@@ -174,16 +174,17 @@ where
     /// the bytes Tink's keyset readers take with the KMS client of
     /// [`key_uri`](EncryptedKeyset::key_uri), `KeysetHandle.read` in Java, `keyset.Read` in Go and
     /// `tink.read_keyset_handle` in Python. An administrative call, with the same versions, the
-    /// same fresh read of the record and the same rights as `export_bigquery_keyset`, on a KEK in
-    /// any KMS that Tink has a client for: Cloud KMS, AWS KMS by key ARN, and Vault Transit in
-    /// Tink for Go.
+    /// same fresh read of the record and the same rights as `export_bigquery_keyset`. It takes a
+    /// KEK in any KMS that Tink has a client for: Cloud KMS, AWS KMS by key ARN, and Vault Transit
+    /// in Tink for Go.
     ///
     /// # Errors
     ///
     /// - [`KeyringError::Interop`] with [`Interop::Tink`](crate::Interop::Tink) and
     ///   [`InteropRequirement::Kek`], before any store or KMS call, for a KEK without a Tink key
-    ///   URI: an Azure, local or application's own KEK, or an AWS key named without its ARN, and
-    ///   for an asymmetric KEK, which Tink's KMS clients do not decrypt with;
+    ///   URI: an Azure, local or application's own KEK, or an AWS key named without its ARN. An
+    ///   asymmetric KEK, which Tink's KMS clients do not decrypt with, fails with the same error,
+    ///   also before any store or KMS call;
     /// - [`KeyringError::ExportAlgorithmUnsupported`], before any KMS call, for a selected
     ///   version of ChaCha20-Poly1305, which Tink for Python and C++ do not read in a keyset, or
     ///   of a beacon or a MAC;

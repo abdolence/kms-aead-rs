@@ -5,14 +5,18 @@
 //! the application holds, is in every build.
 //!
 //! The asymmetric KEKs, whose public half encrypts DEKs in the producer's process, are in every
-//! build too: `PublicKeyKekProvider` for a producer, which holds the public key and decrypts
-//! nothing; `AsymmetricKekProvider` for the administration, which encrypts with the public key and
-//! decrypts through a KMS provider; and `LocalAsymmetricKmsProvider`, an RSA key pair the process
-//! holds. Each fails at construction on a backend without the algorithm, as ring has no RSA.
+//! build too:
 //!
-//! Each of the four has a signing provider under the same feature: `GcpKmsSigningProvider`,
-//! `AwsKmsSigningProvider`, `AzureKmsSigningProvider` and `HcVaultTransitSigningProvider`, as
-//! `LocalSigningProvider` is in every build.
+//! - `PublicKeyKekProvider` for a producer, which holds the public key and decrypts nothing;
+//! - `AsymmetricKekProvider` for the administration, which encrypts with the public key and
+//!   decrypts through a KMS provider;
+//! - `LocalAsymmetricKmsProvider`, an RSA key pair the process holds.
+//!
+//! Each of them fails at construction on a backend without the algorithm, as ring has no RSA.
+//!
+//! Each of the four KMS providers has a signing provider under the same feature:
+//! `GcpKmsSigningProvider`, `AwsKmsSigningProvider`, `AzureKmsSigningProvider` and
+//! `HcVaultTransitSigningProvider`. `LocalSigningProvider` is in every build.
 
 pub(crate) mod kms_key_version;
 pub use kms_key_version::KmsKeyVersion;

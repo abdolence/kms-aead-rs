@@ -24,13 +24,13 @@ use crate::{
 /// Deterministic fields: equal plaintexts under one version give equal values, so that a data
 /// store finds a row by an encrypted column.
 ///
-/// A deterministic column leaks which rows hold equal values and how often each value occurs,
-/// to anyone who reads the column, without any key. Without a nonce, a leaked key lets its
-/// holder test guesses against the whole column offline. It fits fields that are queried and
-/// have high entropy, such as emails and external ids, and never low-cardinality fields, such
-/// as a status or a country, whose values the frequencies give away. A value decrypts in any row of
-/// the same kind and field (see [`DeterministicAad`]), so a deterministic field never decides
-/// identity or authorisation on its own.
+/// A deterministic column leaks which rows hold equal values and how often each value occurs, to
+/// anyone who reads the column, without any key. Without a nonce, a leaked key lets its holder test
+/// guesses against the whole column offline. It fits fields that are queried and have high entropy,
+/// such as emails and external ids, and never low-cardinality fields, such as a status or a
+/// country, whose values the frequencies give away. A value decrypts in any row of the same kind
+/// and field (see [`DeterministicAad`]). Never let a deterministic field decide identity or
+/// authorisation on its own.
 impl<S, P, B> Encryptor<'_, S, P, B>
 where
     S: KeyringStore,
@@ -43,12 +43,13 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::NoActiveVersion`] when the record has no deterministic version, or lost
-    /// it to a `mark_compromised` whose new key could not be encrypted; [`KeyringError::Interop`]
-    /// when encrypting breaks the [`Interop`](crate::Interop) requirement `aad` carries;
-    /// [`KeyringError::KmsAead`] with code `INVALID_PLAINTEXT` when the value does not encode; and
-    /// the provider's error when the version's key is not in the
-    /// [`DekCache`](kms_aead::cache::DekCache) and cannot be decrypted.
+    /// - [`KeyringError::NoActiveVersion`] when the record has no deterministic version, or lost it
+    ///   to a `mark_compromised` whose new key could not be encrypted;
+    /// - [`KeyringError::Interop`] when encrypting breaks the [`Interop`](crate::Interop)
+    ///   requirement `aad` carries;
+    /// - [`KeyringError::KmsAead`] with code `INVALID_PLAINTEXT` when the value does not encode;
+    /// - the provider's error when the version's key is not in the
+    ///   [`DekCache`](kms_aead::cache::DekCache) and cannot be decrypted.
     pub async fn encrypt_deterministic<T: Plaintext>(
         &self,
         aad: &DeterministicAad,
@@ -82,11 +83,11 @@ where
     }
 
     /// `value` encrypted again with `aad` under the record's active deterministic version, with the
-    /// trust of the version it was read under, or `None` when it is under that version already, by
-    /// the rule [`reencrypt`](Self::reencrypt) follows for randomised values: only a version older
-    /// than the encryptor's is encrypted again, and a version pending in the encryptor's record or
-    /// missing from it fails with [`KeyringError::EncryptorOutdated`]. Once no value is left under
-    /// the old version, it is retired, and the equality queries of
+    /// trust of the version it was read under, or `None` when it is under that version already. The
+    /// call follows the rule of [`reencrypt`](Self::reencrypt) for randomised values: only a
+    /// version older than the encryptor's is encrypted again, and a version pending in the
+    /// encryptor's record or missing from it fails with [`KeyringError::EncryptorOutdated`]. Once
+    /// no value is left under the old version, it is retired, and the equality queries of
     /// [`Keyring::deterministic_probes`] drop its probe.
     ///
     /// # Errors

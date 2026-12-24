@@ -1,4 +1,4 @@
-//! Where keyring records live: the [`KeyringStore`] trait and the store of each store feature.
+//! The stores of keyring records: the [`KeyringStore`] trait and the store of each store feature.
 //! The memory store, for tests, is
 //! [`testing::MemoryKeyringStore`](crate::testing::MemoryKeyringStore).
 
@@ -67,9 +67,9 @@ impl Display for ObjectPrefix {
 
 /// A store of keyring records, one per keyring id, with a compare-and-swap on each.
 ///
-/// The store's access control is what the record's integrity rests on: only the administrative
-/// principal writes it, and the application's principal reads it. A process accepts a record that
-/// moves a version backwards from the one it holds only at startup, when it has none.
+/// The record's integrity rests on the store's access control: only the administrative principal
+/// writes the record, and the application's principal reads it. A process accepts a record that
+/// moves a version backwards only at startup, when it holds no record to compare it with.
 ///
 /// # Implementing a store
 ///
@@ -84,7 +84,7 @@ impl Display for ObjectPrefix {
 pub trait KeyringStore: Send + Sync + 'static {
     /// The store's change marker for one record, such as a counter or an update time. Equal
     /// revisions mean an unchanged record, so a store never gives one id the same revision twice,
-    /// also across a [delete](Self::delete) and a create: a counter that restarts at 1 for a
+    /// not even across a [delete](Self::delete) and a create. A counter that restarts at 1 for a
     /// created record would let a process that missed the deletion keep the deleted record.
     /// `Display` gives the `revision` span field.
     type Revision: Clone + Eq + Debug + Display + Send + Sync + 'static;

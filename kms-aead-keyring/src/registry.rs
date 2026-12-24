@@ -297,15 +297,17 @@ where
     ///
     /// # Errors
     ///
-    /// The provider's and the store's errors; [`KeyringError::RecordExists`] when the store
-    /// already holds a record, and when the keyring is open, before any call to the store or the
-    /// KMS; [`KeyringError::RecordSignerMissing`] under
-    /// [`RecordSignaturePolicy::Required`], whose readers refuse an unsigned record, before any
-    /// call to the store or the KMS; [`KeyringError::RecordSignatureRemoved`], before the record
-    /// is written, when this process took the deletion of a signed record of `id`;
-    /// `UNSUPPORTED_ALGORITHM` from kms-aead when `B` does not implement an algorithm of
-    /// `algorithms`; and [`KeyringError::DeterministicDisabled`] for a deterministic algorithm
-    /// without the `deterministic` feature.
+    /// - the provider's and the store's errors;
+    /// - [`KeyringError::RecordExists`] when the store already holds a record, and when the keyring
+    ///   is open, before any call to the store or the KMS;
+    /// - [`KeyringError::RecordSignerMissing`] under [`RecordSignaturePolicy::Required`], whose
+    ///   readers refuse an unsigned record, before any call to the store or the KMS;
+    /// - [`KeyringError::RecordSignatureRemoved`], before the record is written, when this process
+    ///   took the deletion of a signed record of `id`;
+    /// - `UNSUPPORTED_ALGORITHM` from kms-aead when `B` does not implement an algorithm of
+    ///   `algorithms`;
+    /// - [`KeyringError::DeterministicDisabled`] for a deterministic algorithm without the
+    ///   `deterministic` feature.
     pub async fn create<P>(
         &self,
         provider: P,
@@ -324,11 +326,14 @@ where
     ///
     /// # Errors
     ///
-    /// As [`create`](Self::create), without `RecordSignerMissing` and `RecordSignatureRemoved`,
-    /// the signer's errors, [`KeyringError::RecordSignatureInvalid`] when its signature does not
-    /// verify under its own key, before the record is written, and `SIGNING_KEY_UNKNOWN` when
-    /// `options.record_signatures` does not hold the signer's
-    /// [`verifying_key`](RecordSigner::verifying_key), before any call to the KMS or the store.
+    /// As [`create`](Self::create), without `RecordSignerMissing` and `RecordSignatureRemoved`. It
+    /// also returns:
+    ///
+    /// - the signer's errors;
+    /// - [`KeyringError::RecordSignatureInvalid`] when the signer's signature does not verify under
+    ///   the signer's own key, before the record is written;
+    /// - `SIGNING_KEY_UNKNOWN` when `options.record_signatures` does not hold the signer's
+    ///   [`verifying_key`](RecordSigner::verifying_key), before any call to the KMS or the store.
     pub async fn create_signed<P, R>(
         &self,
         provider: P,

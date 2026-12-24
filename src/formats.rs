@@ -22,10 +22,10 @@
 //! [0x02][a: u8][i: u8][KEK id: i bytes][k: u8][KEK version: k ASCII alphanumerics][RSA block]
 //! ```
 //!
-//! The public items here are the [`Format`] of an [`Encrypted`](crate::Encrypted) value,
-//! [`Envelope`], [`Bare`], [`Randomized`] or [`Deterministic`], and the Tink items of the keys the
-//! last two are encrypted under: [`TinkKeyType`], and [`TinkKeyset`], the keyset Tink and BigQuery
-//! read them with, whose keys are named by the [`KeyId`](crate::KeyId) their prefix carries.
+//! The [`Format`] of an [`Encrypted`](crate::Encrypted) value is [`Envelope`], [`Bare`],
+//! [`Randomized`] or [`Deterministic`]. [`TinkKeyType`] is the type of the keys the last two are
+//! encrypted under. Tink and BigQuery read values of those two formats with a [`TinkKeyset`], whose
+//! keys are named by the [`KeyId`](crate::KeyId) a value's prefix carries.
 //!
 //! [`SymmetricKeyFormat`], [`PrivateKeyFormat`] and [`PublicKeyFormat`] name the encoding of a key
 //! given to a loader, one enum per kind of key, so that a loader never guesses the encoding from

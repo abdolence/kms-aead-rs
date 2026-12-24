@@ -68,20 +68,26 @@ impl AsymmetricKekPublicKey {
     /// [`SpkiPem`](PublicKeyFormat::SpkiPem), or the JSON of a [`Jwk`](PublicKeyFormat::Jwk) with
     /// `kty` `RSA`, `n` and `e`. The format is never guessed from the bytes.
     ///
-    /// The KEK version is the one the reader names to its KMS: `None` for an AWS KEK, which has
-    /// no versions, and the version for a GCP, Azure, Vault Transit or local KEK, whose readers
-    /// decrypt with a named one; a local KEK's version is its decimal [`LocalKekVersion`]. Either
-    /// form is taken for [`KmsProvider::Other`], whose rule is the application's provider's.
+    /// The KEK version is the one the reader names to its KMS. It is `None` for an AWS KEK, which
+    /// has no versions. A GCP, Azure, Vault Transit or local KEK takes the version, since its
+    /// readers decrypt with a named one, and a local KEK's version is its decimal
+    /// [`LocalKekVersion`]. [`KmsProvider::Other`] takes either form: the application's provider
+    /// sets that rule.
     ///
     /// [`LocalKekVersion`]: crate::providers::LocalKekVersion
     ///
     /// # Errors
     ///
-    /// `ASYMMETRIC_KEK_PUBLIC_KEY` when `bytes` are not in `format`, when `format` is `Raw`, which
-    /// an RSA key has no meaning in, when the key is not an RSA key of 2048, 3072 or 4096 bits,
-    /// when `kek_version` is `None` for a GCP, Azure, Vault Transit or local KEK, `Some` for an AWS
-    /// KEK, or not a local version for a local KEK, and when a local KEK's key is not a
-    /// [`LocalKekId`]. The backend of the provider built from the key parses the RSA key itself.
+    /// `ASYMMETRIC_KEK_PUBLIC_KEY`:
+    ///
+    /// - when `bytes` are not in `format`;
+    /// - when `format` is `Raw`, which an RSA key has no meaning in;
+    /// - when the key is not an RSA key of 2048, 3072 or 4096 bits;
+    /// - when `kek_version` is `None` for a GCP, Azure, Vault Transit or local KEK, `Some` for an
+    ///   AWS KEK, or not a local version for a local KEK;
+    /// - when a local KEK's key is not a [`LocalKekId`].
+    ///
+    /// The backend of the provider built from the key parses the RSA key itself.
     pub fn new(
         kek: KekRef,
         kek_version: Option<KmsKeyVersion>,

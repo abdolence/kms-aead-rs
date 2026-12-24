@@ -10,9 +10,9 @@ use crate::{KmsAeadResult, SignedPayloadType, spans};
 /// A type an [`Encrypted`](crate::Encrypted) value decrypts to, and the bytes it is encrypted as.
 ///
 /// The encodings of the types here are fixed, so that other readers of the same values decode
-/// them, such as BigQuery's `AEAD.DECRYPT_STRING` on a keyring value: UTF-8 for `String`, the
-/// bytes themselves for `Vec<u8>` and [`SecretValue`], and decimal ASCII for the integers, which SQL
-/// reads with `CAST`. `JsonEncoded` stores any serde type as compact JSON.
+/// them, such as BigQuery's `AEAD.DECRYPT_STRING` on a keyring value. `String` is encoded as UTF-8,
+/// `Vec<u8>` and [`SecretValue`] as the bytes themselves, and the integers as decimal ASCII, which
+/// SQL reads with `CAST`. `JsonEncoded` stores any serde type as compact JSON.
 ///
 /// An encrypted value is as long as this encoding plus a fixed overhead, so its length gives the
 /// encoding's length away. There is no impl for `bool` for that reason: `true` and `false` differ in
@@ -194,9 +194,10 @@ impl Plaintext for u64 {
 /// a [`SignableType`](crate::SignableType).
 ///
 /// JSON that does not decode to `T` fails with `INVALID_PLAINTEXT` or `INVALID_PAYLOAD`, which
-/// never quote it, and logs a `WARN` event on the `kms_aead::json` target with an outline of the
-/// JSON under the policy `P`: the shape only under the default, [`ShapeOnly`], and what a
-/// [`JsonRedaction`] of the application's own opts into, see [`redaction`](crate::redaction).
+/// never quote it. The failure also logs a `WARN` event on the `kms_aead::json` target with an
+/// outline of the JSON under the policy `P`. The default, [`ShapeOnly`], gives the shape only, and
+/// a [`JsonRedaction`] of the application's own opts into more; see
+/// [`redaction`](crate::redaction).
 ///
 /// serde_json grows its output buffer while it writes, so freed copies of a part of the encoding
 /// can stay in memory after `to_plaintext`.

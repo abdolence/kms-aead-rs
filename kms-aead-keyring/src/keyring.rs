@@ -44,18 +44,19 @@ pub use encryptor::Encryptor;
 #[cfg(feature = "stream")]
 mod stream;
 
-/// A handle on one keyring of a [`KeyringRegistry`](crate::KeyringRegistry), for field
-/// encryption under the keyring's key versions: its record lives in the store `S` and is cached
-/// in the process, its keys are encrypted by the provider `P`, and AEAD runs on the backend `B`.
+/// A handle on one keyring of a [`KeyringRegistry`](crate::KeyringRegistry), for field encryption
+/// under the keyring's key versions. The store `S` holds the keyring's record, which the process
+/// caches. The provider `P` decrypts the keys of the keyring's versions, and AEAD runs on the
+/// backend `B`.
 ///
 /// An [`Encryptor`] from [`encryptor`](Self::encryptor) encrypts the fields of one write under the
-/// active versions of one record, and `decrypt` decrypts under the version the value names, without
-/// a call to the store while the cached record is younger than
-/// [`record_ttl`](crate::KeyringRegistryOptions::record_ttl), and without a call to the KMS while
-/// the version's key is in the [`DekCache`]. Every decryption of a key for encrypting or for
-/// `decrypt` goes through that cache, which drops expired keys only when it is called: a process
-/// that can sit idle while it holds keys, and needs the cache's TTL to bound their time in memory,
-/// calls [`DekCache::purge_expired`] on [`dek_cache`](Self::dek_cache) from a timer of its own.
+/// active versions of one record, and `decrypt` decrypts under the version the value names.
+/// `decrypt` makes no call to the store while the cached record is younger than
+/// [`record_ttl`](crate::KeyringRegistryOptions::record_ttl), and none to the KMS while the
+/// version's key is in the [`DekCache`]. Every decryption of a key for encrypting or for `decrypt`
+/// goes through that cache. The cache drops expired keys only when it is called, so a process that
+/// can sit idle while it holds keys, and needs the cache's TTL to bound their time in memory, calls
+/// [`DekCache::purge_expired`] on [`dek_cache`](Self::dek_cache) from a timer of its own.
 ///
 /// The handles of one keyring share its cached record, so a write through a `KeyringAdmin` of the
 /// same registry is seen by all of them at once. Each handle has its own provider and
@@ -432,8 +433,8 @@ where
     /// Decrypts `value`, an envelope value of kms-aead's `KmsAeadEnvelope` written per call or
     /// store-less, so that a sweep can encrypt it again as a keyring value with
     /// [`Encryptor::encrypt`]; a keyring never writes envelope values. The `aad` is the one the
-    /// application gave it and the `algorithm` that of the envelope that wrote it: the read of a
-    /// record whose [`EncryptionMarker`](crate::sweep::EncryptionMarker) is
+    /// application gave it and the `algorithm` that of the envelope that wrote it. This is the read
+    /// of a record whose [`EncryptionMarker`](crate::sweep::EncryptionMarker) is
     /// [`EncryptionMarker::ENVELOPE`](crate::sweep::EncryptionMarker::ENVELOPE), until a sweep
     /// re-encrypts it. A value stored as hex is read with `Encrypted::try_from_hex_string`.
     ///
@@ -445,11 +446,14 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::KmsAead`] with the errors of `Encrypted::separate` when the value is not in
-    /// Tink's KMS envelope, `UNSUPPORTED_ALGORITHM` when `B` does not implement `algorithm`, the
-    /// provider's error when the key does not decrypt, `INVALID_KEY_FORMAT` when what it decrypts
-    /// is not a serialised Tink key, code `DECRYPT` when the value is not authentic under it and
-    /// `aad`, and `INVALID_PLAINTEXT` when the bytes do not decode as `T`.
+    /// [`KeyringError::KmsAead`] with:
+    ///
+    /// - the errors of `Encrypted::separate` when the value is not in Tink's KMS envelope;
+    /// - `UNSUPPORTED_ALGORITHM` when `B` does not implement `algorithm`;
+    /// - the provider's error when the key does not decrypt;
+    /// - `INVALID_KEY_FORMAT` when the decrypted key is not a serialised Tink key;
+    /// - code `DECRYPT` when the value is not authentic under that key and `aad`;
+    /// - `INVALID_PLAINTEXT` when the bytes do not decode as `T`.
     pub async fn decrypt_envelope_for_migration<T: Plaintext>(
         &self,
         aad: &(impl AsRef<[u8]> + ?Sized),
@@ -506,9 +510,8 @@ pub enum CompromisedReadPolicy {
     /// Fails with `KeyVersionCompromised`, decided on the cached record before any decryption, so
     /// that the key a compromised flag evicted does not come back into the [`DekCache`].
     Block,
-    /// Decrypts, with one `WARN` event per value. The read goes through the [`DekCache`], which
-    /// is the availability the policy exists for, so it caches again the key that the
-    /// compromised flag evicted.
+    /// Decrypts, with one `WARN` event per value. The policy exists for availability, so the read
+    /// goes through the [`DekCache`] and caches again the key that the compromised flag evicted.
     Allow,
 }
 

@@ -13,7 +13,7 @@ use crate::store::KeyringStore;
 use crate::{Encryptor, FieldSpec, KeyAlgorithm, KeyVersion, Keyring, Purpose};
 
 /// Beacons, or blind indexes: a truncated HMAC-SHA256 of a field's plaintext under a beacon
-/// version's key, stored beside the encrypted field, which a data store matches by equality.
+/// version's key, stored beside the encrypted field. A data store matches the beacon by equality.
 ///
 /// A beacon column leaks which rows are likely to hold equal values, and how often each value
 /// occurs, to anyone who reads it, and a leaked beacon key lets its holder test guesses against

@@ -13,8 +13,8 @@ use crate::providers::KmsKeyVersion;
 ///
 /// The ciphers take the key's own bytes. A provider's
 /// [`encrypt_data_encryption_key`](crate::KmsAeadEncryptionProvider::encrypt_data_encryption_key)
-/// receives the key as Tink serialises it, which is what the KMS encrypts, and the Azure provider
-/// the raw key.
+/// receives the bytes the KMS encrypts: the key as Tink serialises it, or the raw key under the
+/// Azure provider.
 #[derive(Debug, Clone)]
 pub struct DataEncryptionKey(SecretValue);
 
@@ -67,11 +67,11 @@ impl PartialEq for DataEncryptionKey {
 
 impl Eq for DataEncryptionKey {}
 
-/// A data encryption key encrypted by a KMS: the bytes the provider returned, which are also the
-/// bytes to store and the bytes the provider decrypts, and the version of the KEK that encrypted
-/// the key where it is known. The bytes are the KMS ciphertext of the key as Tink serialises it, or
-/// of the raw key for Azure, and they name the KMS key version that encrypted it where the KMS
-/// needs one to decrypt; the formats chapter of the book lists each provider's bytes.
+/// A data encryption key encrypted by a KMS. It holds the bytes the provider returned, which are
+/// also the bytes to store and the bytes the provider decrypts, and the version of the KEK that
+/// encrypted the key where it is known. The bytes are the KMS ciphertext of the key as Tink
+/// serialises it, or of the raw key for Azure. They name the KMS key version that encrypted it
+/// where the KMS needs one to decrypt. The formats chapter of the book lists each provider's bytes.
 ///
 /// [`kek_version`](Self::kek_version) is known only where the KMS reported it: on the encrypted DEK
 /// a provider's encryption returns, and on one read from a keyring record, which stores the version

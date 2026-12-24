@@ -76,9 +76,9 @@ pub struct ShapeOnly;
 
 impl JsonRedaction for ShapeOnly {}
 
-/// Fields of a JSON document, as paths: field names joined by `.`, and `[]` after a field for
-/// every item of the array it holds, or every value of the data-keyed map it holds, such as
-/// `number`, `lines[].quantity`, or `[].id` for the items of an array at the top level. A path
+/// Fields of a JSON document, as paths: field names joined by `.`. A `[]` after a field stands for
+/// every item of the array it holds, or every value of the data-keyed map it holds. Examples are
+/// `number`, `lines[].quantity`, and `[].id` for the items of an array at the top level. A path
 /// takes in the whole value at its end. A field whose name holds `.`, `[` or `]` cannot be named.
 #[derive(Debug, Clone, Copy)]
 pub struct FieldPaths(&'static [&'static str]);

@@ -183,10 +183,13 @@ struct LocalAsymmetricVersion<B: AeadBackend> {
 /// # Errors
 ///
 /// An encryption fails with `RANDOM_GENERATOR` when the backend's CSPRNG fails. A decryption fails
-/// with `ASYMMETRIC_ENCRYPTED_DEK_FORMAT` when the key is not in the layout above or its block is
-/// not of the length of its version's key, `LOCAL_KEK_ID_MISMATCH` when it was encrypted for
-/// another KEK id, `LOCAL_KEK_UNKNOWN_VERSION` when the provider does not hold its version, and
-/// `DECRYPT` when it is not a block of that version's key.
+/// with:
+///
+/// - `ASYMMETRIC_ENCRYPTED_DEK_FORMAT` when the encrypted DEK is not in the layout above or its
+///   block is not of the length of its version's key;
+/// - `LOCAL_KEK_ID_MISMATCH` when it was encrypted for another KEK id;
+/// - `LOCAL_KEK_UNKNOWN_VERSION` when the provider does not hold its version;
+/// - `DECRYPT` when its block was not encrypted with that version's key.
 pub struct LocalAsymmetricKmsProvider<B: AeadBackend> {
     kek: KekRef,
     algorithm: AsymmetricKekAlgorithm,

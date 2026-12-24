@@ -4,8 +4,9 @@
 //! [`KeyringStore`](store::KeyringStore). Each version is a data encryption key (DEK) encrypted by
 //! a key encryption key (KEK) in a KMS, with a lifecycle state. A [`Keyring`] encrypts fields under
 //! the active versions, through an [`Encryptor`] per write, and decrypts them under the version
-//! each value names, without a call to the store or the KMS on the hot path: the record is cached
-//! in the process, and the decrypted keys in kms-aead's [`DekCache`](kms_aead::cache::DekCache).
+//! each value names. Neither operation calls the store or the KMS on the hot path: the record is
+//! cached in the process, and the decrypted keys in kms-aead's
+//! [`DekCache`](kms_aead::cache::DekCache).
 //!
 //! An application opens its keyrings through one [`KeyringRegistry`] per store, which loads and
 //! watches each keyring once, however many parts of the application open it, and whose
@@ -14,8 +15,8 @@
 //! # Applications and administration
 //!
 //! A [`Keyring`] is the application's handle. It decrypts, and its [`Encryptor`] encrypts, computes
-//! beacons and re-encrypts, with the KMS's decrypt right and read access to the store, and it has
-//! no call that encrypts a DEK or writes the record. Those calls, the creation of a keyring, its
+//! beacons and re-encrypts, with the KMS's decrypt right and read access to the store. It has no
+//! call that encrypts a DEK or writes the record. Those calls, the creation of a keyring, its
 //! lifecycle and the keyset exports, are on `KeyringAdmin`, which the `admin` feature adds together
 //! with the registry's `create`, `open_or_create` and `admin`. An application builds without the
 //! feature and runs under a principal without the rights those calls need; infrastructure
@@ -32,10 +33,10 @@
 //! values, key ids and records are in the
 //! [formats chapter](https://kms-aead-rust.abdolence.dev/formats.html) of the book.
 //!
-//! A value is kms-aead's [`Encrypted<T, Randomized>`](Encrypted), re-exported here, a value that
-//! decrypts to a `T` and is checked when it is read from stored bytes. [`Plaintext`] fixes how
-//! each `T` encodes, so that other readers decode it, and an application newtype such as `Email`
-//! implements it to name what a field holds.
+//! A value is kms-aead's [`Encrypted<T, Randomized>`](Encrypted), re-exported here. It decrypts to
+//! a `T` and is checked when it is read from stored bytes. [`Plaintext`] fixes how each `T`
+//! encodes, so that other readers decode it, and an application newtype such as `Email` implements
+//! it to name what a field holds.
 //!
 //! A write encrypts every encrypted field of a record through one [`Encryptor`], and stores the
 //! [`EncryptionMarker`](sweep::EncryptionMarker) of the encryptor's record beside them. The marker
@@ -71,7 +72,7 @@
 //! Deterministic>`](formats::Deterministic) values, and `Keyring::deterministic_probes` encrypts a
 //! plaintext under every version that still decrypts, for the `IN` list of an equality query across
 //! a rotation. The AAD, [`FieldSpec::deterministic_aad`], is `<kind>/<field>` with no entity id, so
-//! a value decrypts in any row of its kind and field, and a deterministic field never decides
+//! a value decrypts in any row of its kind and field. Never let a deterministic field decide
 //! identity or authorisation on its own.
 //!
 //! # Beacons
@@ -84,20 +85,20 @@
 //! [`Keyring::beacon_probes`] under every version a lookup matches across a rotation. A beacon
 //! column leaks which rows are likely to hold equal values; [`FieldSpec::with_beacon_bits`] sets
 //! how much of the HMAC it keeps, and so how many rows a lookup returns to decrypt and filter.
-//! Normalising a value, such as lowercasing an email, is its `Plaintext` type's.
+//! Normalising a value, such as lowercasing an email, is the job of its `Plaintext` type.
 //!
 //! # Lifecycle
 //!
 //! A version is `Pending`, `Active`, `DecryptOnly`, `Retired` or `Destroyed`, and any state past
-//! `Active` may be compromised; see [`KeyVersionState`]. A rotation is staged:
+//! `Active` may be compromised; see [`KeyVersionState`]. A rotation is staged.
 //! `KeyringAdmin::rotate` adds a pending version, which every process decrypts under once its
-//! record refreshes, and `KeyringAdmin::promote` makes it active, after the longest time any
-//! process may run without a successful refresh and never before the record TTL; the old version
-//! keeps decrypting.
-//! `KeyringAdmin::mark_compromised` flags a version for good, and replaces an active one with a
-//! version that is active at once. Under the default [`CompromisedReadPolicy::Block`] values
-//! under a compromised version stop decrypting through [`Keyring::decrypt`];
-//! [`Keyring::decrypt_with_trust`] still decrypts them and reports them as untrusted.
+//! record refreshes. `KeyringAdmin::promote` then makes it active, after the longest time any
+//! process may run without a successful refresh and never before the record TTL, and the old
+//! version keeps decrypting. `KeyringAdmin::mark_compromised` flags a version for good, and
+//! replaces an active one with a version that is active at once. Under the default
+//! [`CompromisedReadPolicy::Block`] values under a compromised version stop decrypting through
+//! [`Keyring::decrypt`]; [`Keyring::decrypt_with_trust`] still decrypts them and reports them as
+//! untrusted.
 //!
 //! The processes that serve requests need the KMS's decrypt right and read access to the store;
 //! only a `KeyringAdmin`, in an administrative job, encrypts DEKs and writes the record. A running

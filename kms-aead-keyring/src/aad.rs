@@ -177,16 +177,16 @@ impl Display for FieldName {
 #[non_exhaustive]
 pub enum Interop {
     /// BigQuery decrypts the field through `KEYS.KEYSET_CHAIN`, which implements AES-256-GCM
-    /// and AES-SIV only and decrypts with Cloud KMS only: encrypting needs an AES-256-GCM version
-    /// for a randomised value, an AES-SIV version for a deterministic one, and a Cloud KMS KEK.
-    /// The AAD is the default one, which SQL rebuilds, so the field takes no
+    /// and AES-SIV only and decrypts with Cloud KMS only. Encrypting needs an AES-256-GCM version
+    /// for a randomised value, an AES-SIV version for a deterministic one, and a Cloud KMS KEK. The
+    /// AAD is the default one, which SQL rebuilds, so the field takes no
     /// [`custom_aad`](FieldSpec::custom_aad).
     BigQuery,
-    /// Tink decrypts the field with the keyset of `KeyringAdmin::export_tink_keyset`: encrypting
-    /// needs an AES-128-GCM, AES-256-GCM or AES-256-GCM-SIV version for a randomised value, an
-    /// AES-SIV version for a deterministic one, and a KEK with a Tink key URI, in Cloud KMS, in AWS
-    /// KMS by key ARN, or in Vault Transit. Tink for Python and C++ do not read ChaCha20-Poly1305
-    /// in a keyset.
+    /// Tink decrypts the field with the keyset of `KeyringAdmin::export_tink_keyset`. Encrypting
+    /// needs an AES-128-GCM, AES-256-GCM or AES-256-GCM-SIV version for a randomised value and an
+    /// AES-SIV version for a deterministic one. It also needs a KEK with a Tink key URI: in Cloud
+    /// KMS, in AWS KMS by key ARN, or in Vault Transit. Tink for Python and C++ do not read
+    /// ChaCha20-Poly1305 in a keyset.
     Tink,
 }
 
@@ -351,9 +351,9 @@ impl Debug for FieldAad {
 /// The associated data of one deterministic value, `<kind>/<field>`. It reaches AES-SIV as one
 /// associated-data item, as Tink and BigQuery compute it.
 ///
-/// There is no constructor from arbitrary bytes: a deterministic value exists to be queried,
-/// and the query rebuilds its AAD. A value with this AAD decrypts in any row of the same kind and
-/// field, so a deterministic field never decides identity or authorisation on its own.
+/// There is no constructor from arbitrary bytes: a deterministic value exists to be queried, and
+/// the query rebuilds its AAD. A value with this AAD decrypts in any row of the same kind and
+/// field. Never let a deterministic field decide identity or authorisation on its own.
 ///
 /// `Debug` shows nothing of the bytes.
 pub struct DeterministicAad {

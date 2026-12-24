@@ -37,11 +37,11 @@ mod sqlx;
 /// returns. An `Envelope` value carries its encrypted DEK instead, and a `Bare` value names no
 /// key.
 ///
-/// Only `Encrypted<T, Deterministic>` implements `PartialEq`, `Eq` and `Hash`: values encrypted
-/// under one deterministic key are equal exactly when their plaintexts and AADs are, which is
-/// what a lookup by an encrypted value needs. The other formats encrypt equal plaintexts into
-/// different values, so equal bytes say nothing about the plaintexts; compare `value()` to tell
-/// whether two values are the same stored bytes.
+/// Only `Encrypted<T, Deterministic>` implements `PartialEq`, `Eq` and `Hash`, for lookups by an
+/// encrypted value: values encrypted under one deterministic key are equal exactly when their
+/// plaintexts and AADs are. The other formats encrypt equal plaintexts into different values, so
+/// equal bytes say nothing about the plaintexts; compare `value()` to tell whether two values are
+/// the same stored bytes.
 ///
 /// `Debug` shows the length only. serde serialises it as bytes, and deserialises it
 /// through `TryFrom<Vec<u8>>`. The `postgres` and `sqlx` features store it as `BYTEA` and read it

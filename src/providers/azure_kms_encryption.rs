@@ -90,9 +90,10 @@ impl AzureKmsProviderOptions {
 /// ```
 ///
 /// The provider also reads the `0x02` layout of a key a producer encrypted with the public half
-/// of the Key Vault RSA key, see [`public_key`](Self::public_key): Key Vault decrypts it with
-/// `RSA-OAEP-256` on the version the layout names, whatever [`AzureKmsProviderOptions::algorithm`]
-/// is, and the DEK it holds is the raw one, as in the `0x01` layout.
+/// of the Key Vault RSA key, see [`public_key`](Self::public_key). Key Vault decrypts such a key
+/// with `RSA-OAEP-256` on the version the layout names, whatever
+/// [`AzureKmsProviderOptions::algorithm`] is. The DEK in that layout is the raw one, as in the
+/// `0x01` layout.
 ///
 /// A decryption of other bytes fails with `AZURE_ENCRYPTED_DEK_FORMAT` before any request, and a
 /// `0x02` layout that names a local KEK id or no version with `ASYMMETRIC_ENCRYPTED_DEK_FORMAT`.

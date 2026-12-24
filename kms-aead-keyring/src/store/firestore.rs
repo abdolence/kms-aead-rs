@@ -32,10 +32,9 @@ mod listener;
 /// last clone, which ends every watch. [`with_collection`](Self::with_collection) starts a
 /// listener of its own.
 ///
-/// [`FirestoreDb`] and [`FirestoreCollectionId`] are firestore-rs's own types, a deliberate
-/// integration point: the application builds the client, with the project, the database and the
-/// credentials it chooses. firestore-rs's version is part of this crate's API under the
-/// `firestore` feature.
+/// [`FirestoreDb`] and [`FirestoreCollectionId`] are firestore-rs's own types, an integration
+/// point: the application builds the client, with the project, the database and the credentials it
+/// chooses. firestore-rs's version is part of this crate's API under the `firestore` feature.
 ///
 /// The store's reads and writes use the client's
 /// [`request_timeout`](::firestore::FirestoreDbOptions::request_timeout), if the application sets

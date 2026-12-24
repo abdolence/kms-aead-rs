@@ -132,10 +132,10 @@ impl<B: AeadBackend> Authenticator<B> {
     }
 
     /// A random key and the same key encrypted by `provider`, as
-    /// [`BeaconMac::generate_encrypted_dek`](crate::BeaconMac::generate_encrypted_dek): the key
-    /// comes from the KMS generator when the provider is configured to use one, and it is
-    /// encrypted as a serialised Tink key with the key in field 3, as Tink's `HmacKey` holds it,
-    /// so that [`DekCache::with_dek`](crate::cache::DekCache::with_dek) decrypts it.
+    /// [`BeaconMac::generate_encrypted_dek`](crate::BeaconMac::generate_encrypted_dek). The key
+    /// comes from the KMS generator when the provider is configured to use one. It is encrypted as
+    /// a serialised Tink key with the key in field 3, as Tink's `HmacKey` holds it, so that
+    /// [`DekCache::with_dek`](crate::cache::DekCache::with_dek) decrypts it.
     ///
     /// # Errors
     ///

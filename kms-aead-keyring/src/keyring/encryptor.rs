@@ -72,12 +72,13 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::NoActiveVersion`] when the record has none, which follows a
-    /// `mark_compromised` whose new key could not be encrypted; [`KeyringError::Interop`] when
-    /// encrypting breaks the [`Interop`](crate::Interop) requirement `aad` carries;
-    /// [`KeyringError::KmsAead`] with code `INVALID_PLAINTEXT` when the value does not encode; and
-    /// the provider's error when the version's key is not in the
-    /// [`DekCache`](kms_aead::cache::DekCache) and cannot be decrypted.
+    /// - [`KeyringError::NoActiveVersion`] when the record has none, which follows a
+    ///   `mark_compromised` whose new key could not be encrypted;
+    /// - [`KeyringError::Interop`] when encrypting breaks the [`Interop`](crate::Interop)
+    ///   requirement `aad` carries;
+    /// - [`KeyringError::KmsAead`] with code `INVALID_PLAINTEXT` when the value does not encode;
+    /// - the provider's error when the version's key is not in the
+    ///   [`DekCache`](kms_aead::cache::DekCache) and cannot be decrypted.
     pub async fn encrypt<T: Plaintext>(
         &self,
         aad: &FieldAad,
@@ -115,22 +116,27 @@ where
     /// trust of the version it was read under, or `None` when it is under that version already.
     ///
     /// A value is encrypted again only when its version is older than the encryptor's, by the rule
-    /// of [`is_current`](Self::is_current): a version that a rotation left behind, a decrypt-only
-    /// version above the active one, which `KeyringAdmin::promote` of an older pending version
-    /// leaves after `KeyringAdmin::mark_compromised`, or a compromised one. A value under a version
-    /// that is pending in the encryptor's record, or missing from it, was encrypted under a newer
-    /// record, and is never encrypted back under the encryptor's versions:
-    /// [`KeyringError::EncryptorOutdated`] tells the write to take a new encryptor and run again.
+    /// of [`is_current`](Self::is_current). That covers:
+    ///
+    /// - a version that a rotation left behind;
+    /// - a decrypt-only version above the active one, which `KeyringAdmin::promote` of an older
+    ///   pending version leaves after `KeyringAdmin::mark_compromised`;
+    /// - a compromised one.
+    ///
+    /// A value under a version that is pending in the encryptor's record, or missing from it, was
+    /// encrypted under a newer record, and is never encrypted back under the encryptor's versions.
+    /// The call fails with [`KeyringError::EncryptorOutdated`], which tells the write to take a new
+    /// encryptor and run again.
     ///
     /// The value is read with [`Keyring::decrypt_with_trust`], so a value under a compromised
     /// version is re-encrypted too, and [`Reencrypted::trust`] says so: the caller decides whether
     /// to keep it, see [`ReencryptOutcome`](crate::sweep::ReencryptOutcome).
     ///
-    /// [`Reencrypted`] holds no plaintext, and a value under the active version is not decrypted,
-    /// so a field with a beacon is read with `decrypt_with_trust` instead: its plaintext gives both
-    /// the value under the active version, through [`encrypt`](Self::encrypt), and the beacon under
-    /// the active beacon version, through [`beacon`](Self::beacon), since a beacon rotation leaves
-    /// the value itself current.
+    /// [`Reencrypted`] holds no plaintext, and a value under the active version is not decrypted. A
+    /// beacon rotation leaves the value itself current, so a field with a beacon is read with
+    /// `decrypt_with_trust` instead. Its plaintext gives both the value under the active version,
+    /// through [`encrypt`](Self::encrypt), and the beacon under the active beacon version, through
+    /// [`beacon`](Self::beacon).
     ///
     /// # Errors
     ///
@@ -162,10 +168,10 @@ where
         .await
     }
 
-    /// Whether a value or beacon under `key_id` is current for this encryptor: `true` when `key_id`
-    /// is the active version of its purpose in the encryptor's record, and `false` when it is
-    /// another version the record holds past pending, so the value is encrypted again, or the
-    /// beacon derived again, under the active version.
+    /// Whether a value or beacon under `key_id` is current for this encryptor. It is `true` when
+    /// `key_id` is the active version of its purpose in the encryptor's record, and `false` when it
+    /// is another version the record holds past pending. On `false`, the caller encrypts the value
+    /// again, or derives the beacon again, under the active version.
     ///
     /// A version that is pending in the record, or missing from it, was active in a newer record
     /// than the encryptor's, under which another process encrypted. Encrypting again under the
@@ -178,11 +184,12 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::ReservedKeyId`] for a reserved `key_id` and
-    /// [`KeyringError::NoActiveVersion`] when the record has no active version of its purpose,
-    /// before any store call; [`KeyringError::EncryptorOutdated`] for a version pending in the
-    /// record or missing from it, when the cached record has it; and
-    /// [`KeyringError::KeyVersionUnknown`] when the reloaded record lacks it too.
+    /// - [`KeyringError::ReservedKeyId`] for a reserved `key_id` and
+    ///   [`KeyringError::NoActiveVersion`] when the record has no active version of its purpose,
+    ///   before any store call;
+    /// - [`KeyringError::EncryptorOutdated`] for a version pending in the record or missing from
+    ///   it, when the cached record has it;
+    /// - [`KeyringError::KeyVersionUnknown`] when the reloaded record lacks the version too.
     pub async fn is_current(&self, key_id: KeyId) -> KeyringResult<bool> {
         let keyring = self.keyring;
         let purpose = Purpose::of(unreserved_key_id(key_id)?);

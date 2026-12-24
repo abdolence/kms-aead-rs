@@ -60,11 +60,11 @@ const MAX_BYTES_PER_AES_GCM_DEK: u64 = 1 << 52;
 /// - store-less, with a [`DekReusePolicy`] in the options: one DEK for many values, renewed by
 ///   the policy and whenever the DEK leaves the envelope's cache, one KMS encryption per renewal.
 ///
-/// Over any [`KmsAeadEncryptionProvider`] the envelope encrypts. The calls that decrypt a DEK or
-/// decrypt a value, `decrypt`, `decrypt_with_dek`, the `*_with_encrypted_dek` calls, `beacon`,
-/// `decrypt_deterministic_dek`, the re-encryptions and the stream decryptors,
-/// need a [`KmsAeadDecryptionProvider`], so an envelope over a provider that only encrypts, such
-/// as [`PublicKeyKekProvider`](crate::providers::PublicKeyKekProvider), has none of them.
+/// Over any [`KmsAeadEncryptionProvider`] the envelope encrypts. The calls that decrypt a DEK or a
+/// value need a [`KmsAeadDecryptionProvider`]: `decrypt`, `decrypt_with_dek`, the
+/// `*_with_encrypted_dek` calls, `beacon`, `decrypt_deterministic_dek`, the re-encryptions and the
+/// stream decryptors. An envelope over a provider that only encrypts, such as
+/// [`PublicKeyKekProvider`](crate::providers::PublicKeyKekProvider), has none of them.
 ///
 /// `decrypt`, `beacon` and the `*_with_encrypted_dek` calls decrypt through the envelope's
 /// [`DekCache`], which is disabled in a per-call envelope unless the options give it one, and a
@@ -110,24 +110,24 @@ impl KmsAeadEnvelopeOptions {
 /// first encryption past `max_age`, past `max_uses` or past `max_bytes`, whichever comes first.
 ///
 /// `max_bytes` counts the plaintext bytes encrypted under the DEK. A value that would take the
-/// count past `max_bytes` renews the DEK before it is encrypted, and a value longer than
-/// `max_bytes` alone is encrypted under a new DEK of its own, which encrypts that value only, as
-/// the per-call envelope does, and leaves the current DEK in use.
+/// count past `max_bytes` renews the DEK before it is encrypted. A value longer than `max_bytes` by
+/// itself gets a new DEK of its own, as in the per-call envelope. That DEK encrypts this value
+/// only, and the current DEK stays in use.
 ///
 /// A renewal makes one KMS encryption call, and the values under the previous DEK stay readable,
 /// since each value carries its encrypted DEK.
 ///
-/// The envelope keeps only the encrypted DEK. Its plaintext lives in the envelope's [`DekCache`],
-/// and the first encryption after it has left the cache renews it: past the cache's TTL,
-/// whatever `max_age`, after the cache evicts it for capacity, or after [`DekCache::invalidate`]
-/// with `envelope.provider().kek()` or [`DekCache::clear`]. In a cache shared with readers, size
-/// [`max_entries`](crate::cache::DekCacheOptions::max_entries) above the number of distinct DEKs
-/// read per TTL, or give the writer a cache of its own.
+/// The envelope keeps only the encrypted DEK. The plaintext DEK is held in the envelope's
+/// [`DekCache`], and an encryption that no longer finds it there renews the DEK: past the cache's
+/// TTL, whatever `max_age`, after the cache evicts it for capacity, or after
+/// [`DekCache::invalidate`] with `envelope.provider().kek()` or [`DekCache::clear`]. In a cache
+/// shared with readers, size [`max_entries`](crate::cache::DekCacheOptions::max_entries) above the
+/// number of distinct DEKs read per TTL, or give the writer a cache of its own.
 ///
 /// The cache zeroises the expired DEK at its next call or at [`DekCache::purge_expired`], so a
-/// writer that falls quiet leaves the DEK in memory until then: a process that can sit idle calls
-/// `purge_expired` on a timer to drop it at the TTL. The values encrypted while the cache holds the
-/// DEK are readable by whoever reads the process's memory in that window.
+/// writer that makes no further calls leaves the DEK in memory until then: a process that can sit
+/// idle calls `purge_expired` on a timer to drop it at the TTL. The values encrypted while the
+/// cache holds the DEK are readable by whoever reads the process's memory in that window.
 #[derive(Debug, Clone, Builder)]
 #[non_exhaustive]
 pub struct DekReusePolicy {
@@ -964,11 +964,13 @@ where
     ///
     /// # Errors
     ///
-    /// `INVALID_CIPHER_TEXT_FORMAT` when the encrypted DEK's length in the first 4 bytes is not 1
-    /// to 4,096, before the rest of the header is read; `STREAM_LENGTH` when `stored` ends inside
-    /// the header; `STREAM_IO` for an error of `stored`, or the [`KmsAeadError`] it carries as
-    /// itself; then the errors of [`stream_decryptor`](Self::stream_decryptor). Everything the
-    /// stream yields later is as [`DecryptingStream`] documents.
+    /// - `INVALID_CIPHER_TEXT_FORMAT` when the encrypted DEK's length in the first 4 bytes is not 1
+    ///   to 4,096, before the rest of the header is read;
+    /// - `STREAM_LENGTH` when `stored` ends inside the header;
+    /// - `STREAM_IO` for an error of `stored`, or the [`KmsAeadError`] it carries as itself;
+    /// - then the errors of [`stream_decryptor`](Self::stream_decryptor).
+    ///
+    /// Everything the stream yields later is as [`DecryptingStream`] documents.
     ///
     /// ```rust
     /// # #[cfg(feature = "ring")]

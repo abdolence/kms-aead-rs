@@ -534,13 +534,18 @@ struct RetainedDek {
 /// the re-encryption epoch, and every version ever created, in creation order. It is stored as one
 /// JSON document, the same in every store; see [`to_json`](Self::to_json).
 ///
-/// Every record that exists holds its invariants: at most one active and one pending version per
-/// purpose, neither of them compromised, an encrypted DEK on every version but the destroyed ones,
-/// unique key ids of the purpose of their algorithm, increasing within a purpose in creation order,
-/// no encrypted DEK held by two versions, a re-encryption epoch of 1 or more, a re-encryption range
-/// on every version that was active, open-ended on the active one and within the epochs 1 to the
-/// re-encryption epoch, and at most 1 MiB of JSON: from about 1,050 versions under an Azure RSA
-/// 4096-bit key to about 2,900 under the local KMS.
+/// Every record that exists holds its invariants:
+///
+/// - at most one active and one pending version per purpose, neither of them compromised;
+/// - an encrypted DEK on every version but the destroyed ones;
+/// - unique key ids of the purpose of their algorithm, increasing within a purpose in creation
+///   order;
+/// - no encrypted DEK held by two versions;
+/// - a re-encryption epoch of 1 or more;
+/// - a re-encryption range on every version that was active, open-ended on the active one and
+///   within the epochs 1 to the re-encryption epoch;
+/// - at most 1 MiB of JSON: from about 1,050 versions under an Azure RSA 4096-bit key to about
+///   2,900 under the local KMS.
 ///
 /// A record may carry a signature over its canonical document, which the registry verifies under
 /// its [`RecordSignaturePolicy`](crate::RecordSignaturePolicy) before it uses any field: see
@@ -581,9 +586,9 @@ impl KeyringRecord {
     }
 
     /// The KEK of the provider the keyring was created with. It is informational: it catches a
-    /// keyring opened with the wrong configuration, and is no security control, since a writer
-    /// of the record sets it as freely as any other field. What refuses a key encrypted under
-    /// another KEK is the KMS, which every decryption names the configured KEK to.
+    /// keyring opened with the wrong configuration, and is no security control, since a writer of
+    /// the record sets it as freely as any other field. The KMS refuses a key encrypted under
+    /// another KEK, since every decryption names the configured KEK to it.
     pub fn kek(&self) -> &KekRef {
         &self.kek
     }
@@ -602,9 +607,9 @@ impl KeyringRecord {
     /// record beside them, which then lies inside the
     /// [`reencrypt_range`](KeyVersion::reencrypt_range) of every version the fields are under. The
     /// marker of any other record, such as [`Keyring::record`](crate::Keyring::record) read before
-    /// or after the write, names that record's epoch instead: when the cached record refreshes in
-    /// between, it is older or newer than the versions the fields are under, and the record falls
-    /// outside their ranges.
+    /// or after the write, names that record's epoch instead. When the cached record refreshes in
+    /// between, that marker is older or newer than the versions the fields are under, and the
+    /// application's record falls outside their ranges.
     ///
     /// The current record's marker is the bound of a sweep's query, which visits the records
     /// whose marker is below it, see [`sweep`](crate::sweep).

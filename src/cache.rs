@@ -90,8 +90,7 @@ impl Display for DekCacheOutcome {
 /// - Concurrent misses for one key make one provider call, and every caller receives its result:
 ///   the key, or the error. When the caller making the call is cancelled, one of the callers
 ///   waiting on it makes the call instead.
-/// - A failed decryption leaves no entry, so that under a KMS outage every call fails as fast as
-///   the KMS does.
+/// - A failed decryption leaves no entry, so the next call tries the KMS again.
 /// - An entry is inserted by the miss that decrypts its key, before the decryption, and serves
 ///   lookups for [`ttl`](DekCacheOptions::ttl) after that, however often it is used. A decryption
 ///   under way counts against [`max_entries`](DekCacheOptions::max_entries).
@@ -433,8 +432,7 @@ impl DekCache {
     /// a provider that only encrypts, such as the producer of a shared cache.
     ///
     /// `use_dek` runs once, synchronously, after the lookup, and the key stays intact while it
-    /// runs. It must not keep the key: a copy taken out of the closure outlives the cache's
-    /// control of its lifetime.
+    /// runs. It must not keep the key: the cache cannot zeroise a copy taken out of the closure.
     ///
     /// # Errors
     ///

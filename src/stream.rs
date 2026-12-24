@@ -11,19 +11,19 @@
 //! there, as Tink's KMS envelope does; the [`StreamFormat::Bare`] form is the message alone.
 //!
 //! The core is sans-IO: a [`StreamEncryptor`] and a [`StreamDecryptor`] take bytes and return bytes
-//! and read and write nothing themselves, so they run under any runtime. On top of them sit the
+//! and read and write nothing themselves, so they run under any runtime. Built on them are the
 //! tokio adapters, [`EncryptingWriter`], [`DecryptingReader`], [`encrypt_stream`] and
 //! [`decrypt_stream`], and the adapters on a `Stream` of `Bytes`, [`EncryptingStream`] and
 //! [`DecryptingStream`]. [`AeadCipher::stream_encryptor`] and [`AeadCipher::stream_decryptor`] make
-//! them under a DEK the caller holds,
+//! encryptors and decryptors under a DEK the caller holds,
 //! [`KmsAeadEnvelope::stream_encryptor`](crate::KmsAeadEnvelope::stream_encryptor) and
 //! [`stream_decryptor`](crate::KmsAeadEnvelope::stream_decryptor) under a DEK the KMS encrypts, and
 //! the keyring of kms-aead-keyring under its key versions. A caller that holds the whole stored
 //! value gets the decrypting adapter from
 //! [`KmsAeadEnvelope::decrypting_stream`](crate::KmsAeadEnvelope::decrypting_stream) or
 //! [`decrypting_reader`](crate::KmsAeadEnvelope::decrypting_reader), which read the header
-//! themselves. A caller that picks the DEK by the header itself, as kms-aead-keyring does, reads the
-//! header off the source with [`StreamHeaderGatherer`] or [`read_stream_header`] and starts the
+//! themselves. A caller that picks the DEK by the header itself, as kms-aead-keyring does, reads
+//! the header off the source with [`StreamHeaderGatherer`] or [`read_stream_header`] and starts the
 //! adapter after it.
 //!
 //! The book's [Streaming encryption](https://kms-aead-rust.abdolence.dev/streaming.html) chapter
@@ -463,10 +463,11 @@ impl<B: AeadBackend> StreamDecryptor<B> {
     ///
     /// # Errors
     ///
-    /// `STREAM_RANGE` for a plan of a value in another form, `STREAM_LENGTH` when `bytes` has
-    /// another length than `plan.ciphertext()`, `DECRYPT` on the first chunk that is not authentic,
-    /// with nothing of the chunks before it returned, and `INVALID_PLAINTEXT` when the cut bytes
-    /// are not an encoding of `T`.
+    /// - `STREAM_RANGE` for a plan of a value in another form;
+    /// - `STREAM_LENGTH` when `bytes` has another length than `plan.ciphertext()`;
+    /// - `DECRYPT` on the first chunk that is not authentic, with nothing of the chunks before it
+    ///   returned;
+    /// - `INVALID_PLAINTEXT` when the cut bytes are not an encoding of `T`.
     pub fn decrypt_chunk_read<T: Plaintext>(
         &self,
         plan: &ChunkReadPlan,

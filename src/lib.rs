@@ -27,10 +27,11 @@
 //! with a provider needs a backend.
 //!
 //! A KEK can be asymmetric, an RSA key pair whose public half encrypts DEKs with RSA-OAEP in the
-//! producer's process: [`AsymmetricKekPublicKey`] holds the public half, `PublicKeyKekProvider`
+//! producer's process. [`AsymmetricKekPublicKey`] holds the public half. `PublicKeyKekProvider`
 //! encrypts with it and implements only the encryption trait, for a producer that must never
-//! decrypt, and every provider above reads the DEKs it encrypts through its KMS. The book's
-//! [Asymmetric KEKs](https://kms-aead-rust.abdolence.dev/asymmetric-kek.html) has the design.
+//! decrypt. Every provider above reads, through its own KMS, the DEKs that `PublicKeyKekProvider`
+//! encrypts. The book's [Asymmetric KEKs](https://kms-aead-rust.abdolence.dev/asymmetric-kek.html)
+//! has the design.
 //!
 //! The threat model, a copied or relabelled encrypted DEK among it, is in the book's
 //! [Security considerations](https://kms-aead-rust.abdolence.dev/security.html#threat-model).
@@ -67,15 +68,15 @@
 //!
 //! A [`KmsAeadEnvelope`] built with a [`DekReusePolicy`] encrypts many values under one DEK and
 //! renews it by age, by count, or once it has left the cache, so that a write calls the KMS only
-//! to renew it. Its DEK, and the DEKs of the values it reads, live in a
+//! to renew it. The envelope's DEK, and the DEKs of the values it reads, are held in a
 //! [`cache::DekCache`], which serves each plaintext DEK for a TTL and zeroises it as it leaves the
 //! cache: at the cache's next call after the TTL, or at
 //! [`purge_expired`](cache::DekCache::purge_expired). The writer's DEK also leaves the cache when
 //! the cache evicts it for capacity, so in a cache shared with readers, size
-//! [`max_entries`](cache::DekCacheOptions::max_entries) above the number of distinct DEKs read
-//! per TTL, or give the writer a cache of its own. The per-call envelope, the default, keeps
-//! no DEK past the call. The KMS SDKs and HTTP clients the providers use keep copies of each
-//! plaintext DEK in request and response buffers that kms-aead cannot zeroise.
+//! [`max_entries`](cache::DekCacheOptions::max_entries) above the number of distinct DEKs read per
+//! TTL, or give the writer a cache of its own. The per-call envelope, the default, keeps no DEK
+//! past the call. The KMS SDKs and HTTP clients the providers use keep copies of each plaintext DEK
+//! in request and response buffers that kms-aead cannot zeroise.
 //!
 //! # Cipher texts
 //!
@@ -103,8 +104,8 @@
 //! [`signing`] signs a [`Signable`] value with an asymmetric key a KMS or the process holds, and
 //! verifies it with no KMS on any backend; [`mac`] computes and verifies MACs with a key the caller
 //! holds. Both sign the pre-image of DSSE over the value's [`SignedPayloadType`] and the SHA-256 of
-//! its payload, and store the result as the detached or attached values of their modules, which
-//! serde and the `postgres` and `sqlx` features store as `Encrypted` is.
+//! its payload, and store the result as the detached or attached values of their modules. serde and
+//! the `postgres` and `sqlx` features store those as they store `Encrypted`.
 //!
 //! # Other features
 //!

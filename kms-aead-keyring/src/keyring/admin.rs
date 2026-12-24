@@ -30,10 +30,10 @@ pub use export::{EncryptedKeyset, KeysetSelection};
 ///
 /// The lifecycle calls write the record, which needs write access to the store, and `rotate`,
 /// `change_algorithm`, `mark_compromised` and `reencrypt_deks`, like the registry's `create`,
-/// encrypt DEKs too. The exports decrypt the exported keys and encrypt the keyset. So an
-/// administrative handle runs under a principal with the KMS's encrypt and decrypt rights and
-/// write access to the store, such as an infrastructure job, while the application builds without
-/// the feature and holds the decrypt right and read access only.
+/// encrypt DEKs too. The exports decrypt the exported keys and encrypt the keyset. An
+/// administrative handle therefore runs under a principal with the KMS's encrypt and decrypt rights
+/// and write access to the store, such as an infrastructure job. The application builds without the
+/// feature and holds the decrypt right and read access only.
 ///
 /// It holds a [`Keyring`] of the same keyring, [`keyring`](Self::keyring), for the calls it shares
 /// with the application: `id`, `record`, `reload`, encryption and sweeps. The handles of one
@@ -53,11 +53,11 @@ pub use export::{EncryptedKeyset, KeysetSelection};
 /// only [`sign_record`](Self::sign_record) signs an unsigned record, as an operator's decision.
 /// Before the compare-and-swap, it verifies the signature it is about to write under the
 /// signer's own key on `B`. A `NoRecordSigner` admin refuses to write over a signed record with
-/// [`KeyringError::RecordSignerMissing`](crate::KeyringError::RecordSignerMissing), except
-/// through [`dangerously_unsign_record`](Self::dangerously_unsign_record), and under
-/// [`RecordSignaturePolicy::Required`](crate::RecordSignaturePolicy::Required) it writes nothing,
-/// `dangerously_unsign_record` included, and refuses before any KMS or store call. Every refusal
-/// comes before any store write.
+/// [`KeyringError::RecordSignerMissing`](crate::KeyringError::RecordSignerMissing), except through
+/// [`dangerously_unsign_record`](Self::dangerously_unsign_record). Under
+/// [`RecordSignaturePolicy::Required`](crate::RecordSignaturePolicy::Required) such an admin writes
+/// nothing, `dangerously_unsign_record` included, and refuses before any KMS or store call. Every
+/// refusal comes before any store write.
 ///
 /// Every write refuses a record that holds members this release does not know, which a later
 /// release can write, with [`KeyringError::RecordInvalid`](crate::KeyringError::RecordInvalid)
@@ -179,19 +179,19 @@ where
     ///
     /// # Errors
     ///
-    /// The provider's and the store's errors,
-    /// [`KeyringError::NoAlgorithm`](crate::KeyringError::NoAlgorithm) for a purpose the record
-    /// names no algorithm for,
-    /// [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) with
-    /// [`Transition::Rotate`](crate::Transition::Rotate) naming the pending version when the
-    /// purpose has one already,
-    /// [`KeyringError::RecordRegressed`](crate::KeyringError::RecordRegressed) when the stored
-    /// record moves backwards from the cached one,
-    /// [`KeyringError::RecordInvalid`](crate::KeyringError::RecordInvalid) with
-    /// `UnknownMembers` when it holds members this release does not know,
-    /// [`KeyringError::RecordConflict`](crate::KeyringError::RecordConflict) after
-    /// [`cas_retries`](crate::KeyringOptions::cas_retries) conflicts, and the refusals of
-    /// [Record signing](KeyringAdmin#record-signing).
+    /// - the provider's and the store's errors;
+    /// - [`KeyringError::NoAlgorithm`](crate::KeyringError::NoAlgorithm) for a purpose the record
+    ///   names no algorithm for;
+    /// - [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) with
+    ///   [`Transition::Rotate`](crate::Transition::Rotate) naming the pending version when the
+    ///   purpose has one already;
+    /// - [`KeyringError::RecordRegressed`](crate::KeyringError::RecordRegressed) when the stored
+    ///   record moves backwards from the cached one;
+    /// - [`KeyringError::RecordInvalid`](crate::KeyringError::RecordInvalid) with `UnknownMembers`
+    ///   when the stored record holds members this release does not know;
+    /// - [`KeyringError::RecordConflict`](crate::KeyringError::RecordConflict) after
+    ///   [`cas_retries`](crate::KeyringOptions::cas_retries) conflicts;
+    /// - the refusals of [Record signing](KeyringAdmin#record-signing).
     pub async fn rotate(&self, purpose: Purpose) -> KeyringResult<KeyId> {
         let keyring = &self.keyring;
         spans::in_span(spans::rotate(keyring.id(), purpose), async {
@@ -232,12 +232,11 @@ where
     /// version until their record refreshes, and those values decrypt.
     ///
     /// It refuses until the registry's [`record_ttl`](crate::KeyringRegistryOptions::record_ttl)
-    /// has passed since the version was [staged](KeyVersion::staged_at): a process whose record
-    /// revalidates sees the version within that time, while one that has not seen it reads a
-    /// value under it as an unknown key id and reloads its record first. A process whose
-    /// revalidations fail keeps its cached record for longer, so the wait is the least a
-    /// promotion needs, not a proof that every process has the version.
-    /// [`promote_now`](Self::promote_now) skips the wait.
+    /// has passed since the version was [staged](KeyVersion::staged_at). A process whose record
+    /// revalidates sees the version within that time, while one that has not seen it reads a value
+    /// under it as an unknown key id and reloads its record first. A process whose revalidations
+    /// fail keeps its cached record for longer, so the wait is the least a promotion needs, not a
+    /// proof that every process has the version. [`promote_now`](Self::promote_now) skips the wait.
     ///
     /// The wait is the `record_ttl` of the registry this admin was opened from, since the record
     /// does not carry the TTL of the processes that read it: the administrative job's registry
@@ -247,14 +246,15 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::ReservedKeyId`](crate::KeyringError::ReservedKeyId), before any store call,
-    /// for a reserved key id; the store's errors,
-    /// [`KeyringError::KeyVersionUnknown`](crate::KeyringError::KeyVersionUnknown),
-    /// [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) for a version
-    /// that is not pending,
-    /// [`KeyringError::PromotionTooEarly`](crate::KeyringError::PromotionTooEarly) with the time
-    /// left before the record TTL has passed, checked against the record as the store holds it,
-    /// and the errors of a write as for [`rotate`](Self::rotate).
+    /// - [`KeyringError::ReservedKeyId`](crate::KeyringError::ReservedKeyId), before any store
+    ///   call, for a reserved key id;
+    /// - the store's errors;
+    /// - [`KeyringError::KeyVersionUnknown`](crate::KeyringError::KeyVersionUnknown);
+    /// - [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) for a version
+    ///   that is not pending;
+    /// - [`KeyringError::PromotionTooEarly`](crate::KeyringError::PromotionTooEarly) with the time
+    ///   left before the record TTL has passed, checked against the record as the store holds it;
+    /// - the errors of a write as for [`rotate`](Self::rotate).
     pub async fn promote(&self, key_id: KeyId) -> KeyringResult<Rotation> {
         self.promote_after(key_id, self.keyring.cache.record_ttl())
             .await
@@ -264,10 +264,10 @@ where
     /// for the record TTL to pass since it was staged.
     ///
     /// It is safe when every process is known to have refreshed its record since the version was
-    /// staged, such as a single process or a fleet restarted since, and it is the call when a
-    /// compromise forces the rotation and values must stop going under the old version at once.
-    /// A process that has not seen the version yet reloads its record when it reads a value under
-    /// it, and fails the read with `KeyVersionUnknown` when the store does not answer.
+    /// staged, such as a single process or a fleet restarted since. It is also the call when a
+    /// compromise forces the rotation and values must stop going under the old version at once. A
+    /// process that has not seen the version yet reloads its record when it reads a value under it,
+    /// and fails the read with `KeyVersionUnknown` when the store does not answer.
     ///
     /// # Errors
     ///
@@ -340,14 +340,14 @@ where
     /// their record refreshes.
     ///
     /// For the active version, it also adds a new version in the same write, active at once
-    /// rather than pending, and returns the rotation: every encryption under the compromised key
-    /// stops as soon as each process refreshes, and the processes that have not seen the new
+    /// rather than pending, and returns the rotation. Every encryption under the compromised key
+    /// then stops as soon as each process refreshes, and the processes that have not seen the new
     /// version yet reload their record when they read a value under it. The replacement does not
     /// wait for the record TTL as [`promote`](Self::promote) does, since a wait would leave the
     /// compromised key encrypting new values for that long. A pending version of the purpose stays
     /// pending. When the KMS cannot encrypt the new key, during an outage or without the encrypt
-    /// right, it writes the flag alone, logs a `WARN` naming the error and returns `Ok(None)`:
-    /// the purpose then has no active version, and an encryptor's `encrypt` fails with
+    /// right, it writes the flag alone, logs a `WARN` naming the error and returns `Ok(None)`. The
+    /// purpose then has no active version, and an encryptor's `encrypt` fails with
     /// `NoActiveVersion` until a version is promoted. Once the KMS answers,
     /// [`rotate`](Self::rotate) and [`promote_now`](Self::promote_now), or `promote_now` on the
     /// pending version, restore one without waiting out the record TTL. For any other version it
@@ -355,13 +355,15 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::ReservedKeyId`](crate::KeyringError::ReservedKeyId), before any store call,
-    /// for a reserved key id; the store's errors,
-    /// [`KeyringError::KeyVersionUnknown`](crate::KeyringError::KeyVersionUnknown),
-    /// [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) for a pending,
-    /// destroyed or already compromised version, and the errors of a write as for
-    /// [`rotate`](Self::rotate). A pending version never encrypted a value:
-    /// [`destroy`](Self::destroy) it instead.
+    /// - [`KeyringError::ReservedKeyId`](crate::KeyringError::ReservedKeyId), before any store
+    ///   call, for a reserved key id;
+    /// - the store's errors;
+    /// - [`KeyringError::KeyVersionUnknown`](crate::KeyringError::KeyVersionUnknown);
+    /// - [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) for a pending,
+    ///   destroyed or already compromised version;
+    /// - the errors of a write as for [`rotate`](Self::rotate).
+    ///
+    /// A pending version never encrypted a value: [`destroy`](Self::destroy) it instead.
     pub async fn mark_compromised(
         &self,
         key_id: KeyId,
@@ -431,11 +433,13 @@ where
     ///
     /// # Errors
     ///
-    /// [`KeyringError::ReservedKeyId`](crate::KeyringError::ReservedKeyId), before any store call,
-    /// for a reserved key id; the store's errors,
-    /// [`KeyringError::KeyVersionUnknown`](crate::KeyringError::KeyVersionUnknown),
-    /// [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) for any version
-    /// that is not decrypt-only, and the errors of a write as for [`rotate`](Self::rotate).
+    /// - [`KeyringError::ReservedKeyId`](crate::KeyringError::ReservedKeyId), before any store
+    ///   call, for a reserved key id;
+    /// - the store's errors;
+    /// - [`KeyringError::KeyVersionUnknown`](crate::KeyringError::KeyVersionUnknown);
+    /// - [`KeyringError::InvalidTransition`](crate::KeyringError::InvalidTransition) for any
+    ///   version that is not decrypt-only;
+    /// - the errors of a write as for [`rotate`](Self::rotate).
     pub async fn retire(&self, key_id: KeyId) -> KeyringResult<()> {
         unreserved_key_id(key_id)?;
         let keyring = &self.keyring;
@@ -500,15 +504,15 @@ where
         .await
     }
 
-    /// Destroys every version of every purpose in one write, whatever its state: their encrypted
+    /// Destroys every version of every purpose in one write, whatever its state. Their encrypted
     /// DEKs leave the record, and from then on the keyring encrypts nothing and decrypts nothing,
     /// except through a stream encryptor or decryptor already made, which holds the key derived for
-    /// its value until it is dropped. It cannot be undone from this record, and it is the shredding of one keyring's values
-    /// under a KEK that other keyrings share.
+    /// its value until it is dropped. The call cannot be undone from this record, and it is the
+    /// shredding of one keyring's values under a KEK that other keyrings share.
     ///
     /// A backup of the record still holds the encrypted DEKs, which the KMS decrypts for as long
-    /// as the KEK version that encrypted them exists. So the record's backups are deleted too, or
-    /// the KEK is rotated, every other keyring under it runs
+    /// as the KEK version that encrypted them exists. The record's backups are therefore deleted
+    /// too, or the KEK is rotated, every other keyring under it runs
     /// [`reencrypt_deks`](Self::reencrypt_deks), and the previous KEK version is destroyed.
     ///
     /// # Errors
@@ -568,9 +572,9 @@ where
         .await
     }
 
-    /// Decrypts and encrypts again the key of every version that holds one, so that all of them sit
-    /// under the KEK's current version after the KEK rotated in the KMS. No value changes. The
-    /// keys are decrypted through the provider, never through the
+    /// Decrypts and encrypts again the key of every version that holds one, so that all of them are
+    /// encrypted under the KEK's current version after the KEK rotated in the KMS. No value
+    /// changes. The keys are decrypted through the provider, never through the
     /// [`DekCache`](kms_aead::cache::DekCache).
     ///
     /// Returns what moved, one entry per version encrypted again: the KEK version its DEK was

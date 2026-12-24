@@ -252,10 +252,10 @@ impl Display for EncryptionMarker {
 }
 
 /// The markers of the records that can hold values under one key version, from
-/// [`KeyVersion::reencrypt_range`](crate::KeyVersion::reencrypt_range): from
+/// [`KeyVersion::reencrypt_range`](crate::KeyVersion::reencrypt_range). They run from
 /// [`start`](Self::start), the epoch at which the version became active, up to and without
-/// [`end`](Self::end), the first epoch at which no process encrypts under it any more, or
-/// open-ended while it may still be encrypted under.
+/// [`end`](Self::end), the first epoch at which no process encrypts under it any more. The range is
+/// open-ended while the version may still be encrypted under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReencryptRange {
     start: EncryptionMarker,
@@ -273,10 +273,10 @@ impl ReencryptRange {
         self.start
     }
 
-    /// The marker of the first epoch at which no process encrypts under the version, the epoch of
-    /// the first write after it stopped being active that moved the epoch on, or `None` while
-    /// no such write has happened: the active version, and a compromised one that nothing
-    /// replaced yet.
+    /// The marker of the first epoch at which no process encrypts under the version. That is the
+    /// epoch of the first write after the version stopped being active that moved the epoch on. It
+    /// is `None` while no such write has happened, as for the active version and a compromised one
+    /// that nothing replaced yet.
     pub fn end(&self) -> Option<EncryptionMarker> {
         self.end
     }
@@ -387,8 +387,8 @@ impl BatchedSweepOptions {
 
 /// Runs `reencrypt` over every candidate of `candidates`, with at most `concurrency` re-encryptions
 /// in flight, and counts what they did. A candidate is whatever the application identifies a record
-/// by, such as its id or its key columns, and the stream returns each as a `Result`, so that the
-/// query that finds them can fail without ending the sweep in silence.
+/// by, such as its id or its key columns, and the stream returns each as a `Result`, so that a
+/// failure of the query that finds them is counted and logged too.
 ///
 /// The stream and the re-encryption return the application's own error type `E`, so that an error
 /// of its table is returned as it is. The keyring's calls inside the re-encryption, such as
@@ -454,23 +454,23 @@ where
 
 /// Runs `reencrypt_batch` over the candidates of `candidates` cut into batches of
 /// [`batch_size`](BatchedSweepOptions::batch_size), with at most
-/// [`concurrency`](BatchedSweepOptions::concurrency) batches in flight, and counts what they did:
-/// [`reencrypt_records`] for a store that writes many records in one request, such as a Firestore `BatchWrite`
-/// or one PostgreSQL `UPDATE` over arrays. The last batch holds the candidates left over, fewer
-/// than `batch_size` when they do not fill it.
+/// [`concurrency`](BatchedSweepOptions::concurrency) batches in flight, and counts what they did.
+/// It is the form of [`reencrypt_records`] for a store that writes many records in one request,
+/// such as a Firestore `BatchWrite` or one PostgreSQL `UPDATE` over arrays. The last batch holds
+/// the candidates left over, fewer than `batch_size` when they do not fill it.
 ///
 /// A candidate the stream returned as an error takes its place in a batch, so that batch reaches
 /// `reencrypt_batch` one candidate short; it is counted and logged as in [`reencrypt_records`], and a batch of
 /// errors alone never reaches `reencrypt_batch`.
 ///
 /// `reencrypt_batch` returns one outcome per candidate it was given, each beside its candidate, in
-/// any order, or an error for the whole batch, which counts every candidate of the batch in
+/// any order, or an error for the whole batch. Such an error counts every candidate of the batch in
 /// `failed` and logs one `WARN` with the error's `Display` and the size of the batch. A batch that
-/// returns more or fewer outcomes than it was given candidates counts every one of them in
-/// `failed` too, since the sweep cannot tell which outcome is whose, and logs one `WARN` with
-/// both counts; its outcomes are neither counted nor logged. With as many outcomes as candidates,
-/// an outcome for a candidate outside the batch, or a second one for the same candidate, takes the
-/// place of the one the batch left out and is counted for it.
+/// returns more or fewer outcomes than it was given candidates counts every one of them in `failed`
+/// too, since the sweep cannot tell which outcome is whose, and logs one `WARN` with both counts;
+/// its outcomes are neither counted nor logged. With as many outcomes as candidates, an outcome for
+/// a candidate outside the batch, or a second one for the same candidate, takes the place of the
+/// one the batch left out and is counted for it.
 ///
 /// A failed outcome is counted and logged as in [`reencrypt_records`], and the sweep goes on. One
 /// [`Encryptor`](crate::Encryptor) re-encrypts a whole batch and stamps its marker on every record

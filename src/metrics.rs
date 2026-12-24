@@ -5,11 +5,11 @@
 //! book's [Metrics](https://kms-aead-rust.abdolence.dev/observability/metrics.html) page lists
 //! them.
 //!
-//! The instruments come from the global meter provider the first time either crate records one,
-//! and stay bound to that provider: an application installs its provider before that call, or
-//! the instruments record nothing for the life of the process. No attribute carries plaintext,
-//! AAD, cipher text or key material, only identifiers; a length is recorded only as the plaintext
-//! size of a value.
+//! The instruments are created from the global meter provider the first time either crate records
+//! one, and stay bound to that provider: an application installs its provider before that call, or
+//! the instruments record nothing for the life of the process. No attribute carries plaintext, AAD,
+//! cipher text or key material, only identifiers; a length is recorded only as the plaintext size
+//! of a value.
 //!
 //! kms-aead records its own calls. The functions here record the calls of a crate built on it,
 //! kms-aead-keyring among them, into the same instruments and instrumentation scope, so that an
@@ -166,8 +166,8 @@ mod instruments {
 
     impl OperationAttributes {
         /// Records one call that took `elapsed` and ended with `outcome`: its duration in
-        /// `kms_aead.operation.duration`, with these attributes, `extra`, the caller's own, and
-        /// `error.type` for a failure, and for a value its plaintext size in
+        /// `kms_aead.operation.duration`, with these attributes, the caller's own `extra`, and
+        /// `error.type` for a failure. For a value it also records the plaintext size in
         /// `kms_aead.plaintext.size`, with the same attributes and `kms_aead.key_id`.
         pub fn record(
             &self,

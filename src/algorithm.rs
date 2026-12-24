@@ -95,10 +95,10 @@ impl FromStr for AeadAlgorithm {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum AsymmetricKekAlgorithm {
-    /// RSAES-OAEP (RFC 8017), RSA encryption with Optimal Asymmetric Encryption Padding, with
-    /// SHA-256 as the OAEP hash and the MGF1 hash and an empty label, under an RSA key of 2048,
-    /// 3072 or 4096 bits: the asymmetric decryption of Cloud KMS, AWS KMS, Key Vault and Vault
-    /// Transit. 3072 bits is the size for a new key; 2048 bits is deprecated and stays for the
+    /// RSAES-OAEP (RFC 8017), RSA encryption with Optimal Asymmetric Encryption Padding, under an
+    /// RSA key of 2048, 3072 or 4096 bits. SHA-256 is the OAEP hash and the MGF1 hash, and the
+    /// label is empty. Cloud KMS, AWS KMS, Key Vault and Vault Transit offer it for asymmetric
+    /// decryption. 3072 bits is the size for a new key; 2048 bits is deprecated and stays for the
     /// keys that exist.
     RsaOaepSha256,
 }
