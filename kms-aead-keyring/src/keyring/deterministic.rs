@@ -27,7 +27,7 @@ use crate::{
 /// A deterministic column leaks which rows hold equal values and how often each value occurs, to
 /// anyone who reads the column, without any key. Without a nonce, a leaked key lets its holder test
 /// guesses against the whole column offline. It fits fields that are queried and have high entropy,
-/// such as emails and external ids, and never low-cardinality fields, such as a status or a
+/// such as emails and external ids. Never use it for low-cardinality fields, such as a status or a
 /// country, whose values the frequencies give away. A value decrypts in any row of the same kind
 /// and field (see [`DeterministicAad`]). Never let a deterministic field decide identity or
 /// authorisation on its own.
@@ -177,8 +177,8 @@ where
 
     /// Decrypts `value` with `aad` and reports which version decrypted it and whether that version
     /// is compromised, without applying the read policy, as
-    /// [`decrypt_with_trust`](Self::decrypt_with_trust) does for randomised values. A compromised
-    /// version's key is decrypted through the provider, never through the
+    /// [`decrypt_with_trust`](Self::decrypt_with_trust) does for randomised values. The provider
+    /// decrypts a compromised version's key for this call only, and that decryption bypasses the
     /// [`DekCache`](kms_aead::cache::DekCache).
     ///
     /// # Errors
@@ -235,8 +235,9 @@ where
     /// `value` encrypted with `aad` under every deterministic version that decrypts, pending,
     /// active or decrypt-only, compromised ones included, newest first: the `IN` list of an
     /// equality query, which finds the rows encrypted before a rotation as well as after it.
-    /// Retired and destroyed versions give no probe. A compromised version's key is decrypted for
-    /// each call, never through the [`DekCache`](kms_aead::cache::DekCache).
+    /// Retired and destroyed versions give no probe. The provider decrypts a compromised version's
+    /// key for each call, and that decryption bypasses the
+    /// [`DekCache`](kms_aead::cache::DekCache).
     ///
     /// A query that sends the list links the values of one plaintext across the versions for
     /// whoever reads the query, so a rotation does not unlink a value's history from that reader.

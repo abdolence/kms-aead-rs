@@ -79,14 +79,14 @@ impl Display for ObjectPrefix {
 ///   [`KeyringRecord::to_json`], so that every store keeps the same document and every read
 ///   checks it.
 /// - Return the client's errors as [`KeyringError::Store`](crate::KeyringError::Store) with the
-///   client's error as the root cause. Never format the record or the request into an error,
-///   and never log either: both carry encrypted data encryption keys.
+///   client's error as the root cause. Never format the record or the request into an error or a
+///   log: both carry encrypted data encryption keys.
 pub trait KeyringStore: Send + Sync + 'static {
     /// The store's change marker for one record, such as a counter or an update time. Equal
-    /// revisions mean an unchanged record, so a store never gives one id the same revision twice,
-    /// not even across a [delete](Self::delete) and a create. A counter that restarts at 1 for a
-    /// created record would let a process that missed the deletion keep the deleted record.
-    /// `Display` gives the `revision` span field.
+    /// revisions mean an unchanged record, so a store never gives one id the same revision twice.
+    /// The rule also holds across a [delete](Self::delete) and a create. A counter that restarts
+    /// at 1 for a created record would let a process that missed the deletion keep the deleted
+    /// record. `Display` gives the `revision` span field.
     type Revision: Clone + Eq + Debug + Display + Send + Sync + 'static;
 
     /// The store, for the `store` span field and for errors.

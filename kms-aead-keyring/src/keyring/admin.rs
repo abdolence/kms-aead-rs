@@ -235,8 +235,9 @@ where
     /// has passed since the version was [staged](KeyVersion::staged_at). A process whose record
     /// revalidates sees the version within that time, while one that has not seen it reads a value
     /// under it as an unknown key id and reloads its record first. A process whose revalidations
-    /// fail keeps its cached record for longer, so the wait is the least a promotion needs, not a
-    /// proof that every process has the version. [`promote_now`](Self::promote_now) skips the wait.
+    /// fail keeps its cached record for longer, so the wait is the least a promotion needs and does
+    /// not prove that every process has the version. [`promote_now`](Self::promote_now) skips the
+    /// wait.
     ///
     /// The wait is the `record_ttl` of the registry this admin was opened from, since the record
     /// does not carry the TTL of the processes that read it: the administrative job's registry
@@ -574,7 +575,7 @@ where
 
     /// Decrypts and encrypts again the key of every version that holds one, so that all of them are
     /// encrypted under the KEK's current version after the KEK rotated in the KMS. No value
-    /// changes. The keys are decrypted through the provider, never through the
+    /// changes. The provider decrypts every key, and these decryptions bypass the
     /// [`DekCache`](kms_aead::cache::DekCache).
     ///
     /// Returns what moved, one entry per version encrypted again: the KEK version its DEK was

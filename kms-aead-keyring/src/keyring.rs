@@ -189,8 +189,9 @@ where
 
     /// Decrypts `value` with `aad` and reports which version decrypted it and whether that version
     /// is compromised, without applying the read policy: the call for a sweep, and for a reader
-    /// that handles untrusted values itself. A compromised version's key is decrypted through the
-    /// provider, never through the [`DekCache`], so that it does not return to the cache.
+    /// that handles untrusted values itself. The provider decrypts a compromised version's key for
+    /// this call only. That decryption bypasses the [`DekCache`], so that it does not put the key
+    /// back into the cache.
     ///
     /// # Errors
     ///

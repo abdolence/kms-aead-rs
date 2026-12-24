@@ -33,7 +33,7 @@ pub(crate) mod stored;
 /// end with `__`. Such an id is a Firestore document id, a PostgreSQL key, a part of a GCS
 /// object name or an S3 object key, and a BigQuery string, all without escaping.
 ///
-/// It is an identifier, not a secret: it appears in spans, events and errors.
+/// It is an identifier and is not treated as a secret: it appears in spans, events and errors.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct KeyringId(Cow<'static, str>);
 
@@ -231,7 +231,7 @@ impl FromStr for KeyAlgorithm {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum KeyVersionState {
-    /// Staged by a rotation: decrypts, and never encrypts until it is promoted. At most one per
+    /// Staged by a rotation: decrypts, but encrypts nothing until it is promoted. At most one per
     /// purpose.
     Pending,
     /// Encrypts new values and decrypts. At most one per purpose.
@@ -350,8 +350,8 @@ impl Compromise {
 
 /// One data encryption key of a keyring, encrypted by the KEK, with its state.
 ///
-/// `Debug` shows the id, the algorithm, the state, the KEK version and the times, never the
-/// encrypted DEK.
+/// `Debug` shows the id, the algorithm, the state, the KEK version and the times. It never shows
+/// the encrypted DEK.
 pub struct KeyVersion {
     key_id: KeyId,
     algorithm: KeyAlgorithm,
@@ -551,7 +551,7 @@ struct RetainedDek {
 /// its [`RecordSignaturePolicy`](crate::RecordSignaturePolicy) before it uses any field: see
 /// [`signature`](Self::signature) and [`canonical_digest`](Self::canonical_digest).
 ///
-/// `Debug` shows identifiers, states and times, never an encrypted DEK.
+/// `Debug` shows identifiers, states and times. It never shows an encrypted DEK.
 #[derive(Debug)]
 pub struct KeyringRecord {
     id: KeyringId,
@@ -572,8 +572,8 @@ pub struct KeyringRecord {
     unknown_members: bool,
 }
 
-/// A record is signed and verified through its canonical digest, never through payload bytes it
-/// would have to re-serialise, so it has a payload type and is not `Signable`.
+/// A record is signed and verified through its canonical digest. Payload bytes would have to be
+/// serialised from the record again, so the record has a payload type and is not `Signable`.
 impl SignableType for KeyringRecord {
     const PAYLOAD_TYPE: SignedPayloadType =
         SignedPayloadType::from_static("application/vnd.kms-aead.keyring-record+json");

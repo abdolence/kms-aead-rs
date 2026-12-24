@@ -155,7 +155,7 @@ where
 {
     /// The store on the table [`PostgresTable::DEFAULT_NAME`] of the database `config` names,
     /// over `tls`: `tokio_postgres::NoTls`, or a TLS connector such as tokio-postgres-rustls's
-    /// `MakeRustlsConnect`. It connects on first use, not here.
+    /// `MakeRustlsConnect`. It connects on first use.
     ///
     /// `config` bounds each attempt to connect only with its `connect_timeout`, and callers
     /// wait for the attempt in progress.

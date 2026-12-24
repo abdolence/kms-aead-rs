@@ -78,8 +78,8 @@ impl Display for LocalSigningKeyVersion {
 }
 
 /// One version of a local signing key: the private key, zeroised on drop, and its public key.
-/// `Debug` shows the version, the algorithm, the key id and where the key came from, never the
-/// key.
+/// `Debug` shows the version, the algorithm, the key id and where the key came from. The key
+/// itself is never shown.
 ///
 /// A key is read from a PKCS#8 `PrivateKeyInfo`, the container `openssl genpkey` writes, in the
 /// [`PrivateKeyFormat`] the caller names: an `id-Ed25519` key, the 32-byte seed, or an
@@ -121,8 +121,8 @@ impl LocalSigningKey {
     /// # Errors
     ///
     /// `LOCAL_SIGNING_KEY_SOURCE` when the file cannot be read, is not a regular file or is
-    /// larger, then the errors of [`from_secret`](Self::from_secret). The error names the path,
-    /// never the content.
+    /// larger, then the errors of [`from_secret`](Self::from_secret). The error names the path.
+    /// The content is never included.
     pub fn from_file(
         version: LocalSigningKeyVersion,
         path: &Path,
@@ -144,7 +144,7 @@ impl LocalSigningKey {
     ///
     /// `LOCAL_SIGNING_KEY_SOURCE` when it is unset, larger or not base64 where base64 is
     /// expected, then the errors of [`from_secret`](Self::from_secret). The error names the
-    /// variable, never its value.
+    /// variable and never includes its value.
     pub fn from_env(
         version: LocalSigningKeyVersion,
         variable: &str,
@@ -281,7 +281,7 @@ impl Debug for LocalSigningKey {
 ///
 /// kms-aead builds one only when the application calls one of its constructors. Each logs one
 /// `INFO` event naming the key id and its versions, with each version's algorithm, key id, format
-/// and source, never the key.
+/// and source. The key itself is never logged.
 ///
 /// # Rotation
 ///

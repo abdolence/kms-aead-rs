@@ -307,8 +307,8 @@ impl<T> Debug for Signed<T> {
 /// [0x01][key id: u32 BE][tag]
 /// ```
 ///
-/// 37 bytes under HMAC-SHA256 and 69 under HMAC-SHA512: the tag is the full HMAC output, never
-/// truncated, and the key version's algorithm fixes its length. Bytes read back become a MAC
+/// 37 bytes under HMAC-SHA256 and 69 under HMAC-SHA512: the tag is the full HMAC output, and the
+/// key version's algorithm fixes its length. Bytes read back become a MAC
 /// through `TryFrom<Vec<u8>>`, which checks the layout; whether the tag has the key version's
 /// length, and is authentic, is known at verification. serde writes the bytes, `postgres` and
 /// `sqlx` store them as `BYTEA`. It implements no `PartialEq`: equal tags say that the payload

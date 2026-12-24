@@ -140,8 +140,8 @@ impl FieldPaths {
 }
 
 /// An outline of JSON bytes that may be broken, for a log line: its shape, and what its
-/// [`JsonRedaction`] policy opts into. `Display` writes the outline, and so does `Debug`, never the
-/// bytes.
+/// [`JsonRedaction`] policy opts into. `Display` and `Debug` both write the outline. Neither
+/// writes the bytes.
 ///
 /// The outline is one line of printable ASCII, 4 KiB at most:
 ///
@@ -159,7 +159,8 @@ impl FieldPaths {
 ///   reads 128 levels of nesting at most;
 /// - bytes that do not start as JSON print as their class only, such as `base64-like text`.
 ///
-/// The outline is built when it is formatted, in time linear in the input, and never panics.
+/// The outline is built when it is formatted, in time linear in the input. Building it never
+/// panics.
 /// With serde_json's `arbitrary_precision` feature on, a number prints as an object of one
 /// string.
 ///

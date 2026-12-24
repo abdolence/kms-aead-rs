@@ -459,8 +459,8 @@ impl Error for KeyringError {
 }
 
 /// See [`KeyringError::Store`]. A store implementation builds it with the client's error as
-/// the root cause, and never formats the record or the request into it: both carry encrypted
-/// data encryption keys.
+/// the root cause. The implementation must never format the record or the request into it: both
+/// carry encrypted data encryption keys.
 #[derive(Debug, Clone, Builder)]
 #[non_exhaustive]
 pub struct KeyringStoreError {
@@ -474,8 +474,8 @@ pub struct KeyringStoreError {
     pub root_cause: Option<Arc<dyn Error + Send + Sync>>,
 }
 
-/// See [`KeyringError::InvalidIdentifier`]. Names the rule, never the value: an entity id can
-/// be personal data.
+/// See [`KeyringError::InvalidIdentifier`]. Names the rule. The value is never included, since
+/// an entity id can be personal data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct InvalidIdentifierError {
@@ -558,8 +558,8 @@ pub struct RecordInvalidError {
     pub reason: RecordInvalidReason,
 }
 
-/// A size cap or an invariant of the keyring record. A reason names key ids and purposes,
-/// never the record's bytes.
+/// A size cap or an invariant of the keyring record. A reason names key ids and purposes. It
+/// never holds the record's bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum RecordInvalidReason {

@@ -1,6 +1,6 @@
 //! The associated data (AAD) of field values: by default the logical place of a value in the
-//! application's model, `<kind>/<id>/<field>`, never its physical location, so that a value
-//! moves between data stores without being encrypted again.
+//! application's model, `<kind>/<id>/<field>`. The default never names the physical location, so
+//! that a value moves between data stores without being encrypted again.
 
 use std::borrow::Cow;
 use std::fmt::{Debug, Display, Formatter};
@@ -96,7 +96,8 @@ impl TryFrom<String> for EntityId {
 
     /// # Errors
     ///
-    /// [`KeyringError::InvalidIdentifier`] naming the rule `id` breaks, never the id.
+    /// [`KeyringError::InvalidIdentifier`] naming the rule `id` breaks. The error never includes
+    /// the id.
     fn try_from(id: String) -> KeyringResult<Self> {
         check_aad_part(&id, Identifier::EntityId)?;
         Ok(Self(id))
@@ -319,8 +320,8 @@ impl FieldSpec {
 /// [`FieldSpec::custom_aad`] so that it carries the field's [`Interop`]. A value decrypts only with
 /// the AAD it was encrypted with.
 ///
-/// `Debug` shows nothing of the bytes, not even their length: the default AAD holds an entity
-/// id.
+/// `Debug` shows nothing of the bytes and hides their length as well: the default AAD holds an
+/// entity id.
 pub struct FieldAad {
     pub(crate) bytes: Vec<u8>,
     pub(crate) interop: Option<Interop>,

@@ -19,9 +19,9 @@ use crate::{KmsAeadResult, KmsProvider};
 pub struct AwsKmsSigningKeyRef {
     /// The AWS account that owns the key, used to build its ARN.
     pub account_id: String,
-    /// A key id or key ARN, never an alias: an alias that moves to another key would sign with a
-    /// key the signature's id does not name. Outside the `aws` partition, such as in GovCloud or
-    /// China, give the full ARN, since a key id becomes an `arn:aws:` ARN.
+    /// A key id or key ARN. Never give an alias: an alias that moves to another key would sign
+    /// with a key the signature's id does not name. Outside the `aws` partition, such as in
+    /// GovCloud or China, give the full ARN, since a key id becomes an `arn:aws:` ARN.
     pub key_id: String,
     /// The region of the key. Without one, [`AwsKmsSigningProvider::new`] takes the region of the
     /// AWS configuration it loads.

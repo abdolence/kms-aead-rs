@@ -83,7 +83,7 @@ impl Eq for DataEncryptionKey {}
 /// Equality and hashing take the bytes alone, so the encrypted DEK a provider returns, with its
 /// KEK version, and the same bytes read back from storage, without one, are the same key to the
 /// [`DekCache`](crate::cache::DekCache) and to a map. Equality compares in constant time. `Debug`
-/// shows the length and the KEK version, never the bytes.
+/// shows the length and the KEK version. The bytes are never shown.
 #[derive(Clone)]
 pub struct EncryptedDataEncryptionKey {
     bytes: Vec<u8>,
@@ -100,8 +100,8 @@ impl EncryptedDataEncryptionKey {
     }
 
     /// The same encrypted DEK with `kek_version`, the version of the KEK that encrypted it. A
-    /// provider passes the version its KMS's response names, never the one it expects: a KMS that
-    /// is still propagating a rotation may encrypt under the previous version.
+    /// provider passes the version its KMS's response names. It must never pass the one it expects:
+    /// a KMS that is still propagating a rotation may encrypt under the previous version.
     pub fn with_kek_version(self, kek_version: KmsKeyVersion) -> Self {
         Self {
             kek_version: Some(kek_version),
@@ -163,7 +163,7 @@ impl From<Vec<u8>> for EncryptedDataEncryptionKey {
     }
 }
 
-/// The length and the KEK version, never the bytes.
+/// The length and the KEK version. The bytes are never shown.
 impl Debug for EncryptedDataEncryptionKey {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("EncryptedDataEncryptionKey")

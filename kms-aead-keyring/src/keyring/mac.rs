@@ -126,8 +126,8 @@ where
     }
 
     /// As [`verify_mac`](Self::verify_mac), without the read policy: reports whether the version
-    /// is compromised, as [`decrypt_with_trust`](Self::decrypt_with_trust) does. A compromised
-    /// version's key is decrypted for each call, never through the
+    /// is compromised, as [`decrypt_with_trust`](Self::decrypt_with_trust) does. The provider
+    /// decrypts a compromised version's key for each call, and that decryption bypasses the
     /// [`DekCache`](kms_aead::cache::DekCache). A MAC under a compromised version can have been
     /// forged by whoever holds the leaked key.
     ///

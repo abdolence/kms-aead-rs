@@ -24,7 +24,7 @@ use crate::spans;
 /// [`VerifyIfSigned`](Self::VerifyIfSigned) with no key is the default.
 ///
 /// The verifying keys come from the application's configuration, a JWK Set or the signing KMS
-/// key's public key, never from the store or the record.
+/// key's public key. They are never taken from the store or the record.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub enum RecordSignaturePolicy {

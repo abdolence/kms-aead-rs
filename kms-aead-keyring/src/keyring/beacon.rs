@@ -81,8 +81,8 @@ where
     /// The beacon of `value` in `field` under every beacon version that is pending, active or
     /// decrypt-only, compromised ones included, newest first: the `IN` list of a lookup, which
     /// finds the rows whose beacons were computed before a rotation as well as after it. Retired
-    /// and destroyed versions give no probe. A compromised version's key is decrypted for each
-    /// call, never through the [`DekCache`](kms_aead::cache::DekCache).
+    /// and destroyed versions give no probe. The provider decrypts a compromised version's key
+    /// for each call, and that decryption bypasses the [`DekCache`](kms_aead::cache::DekCache).
     ///
     /// # Errors
     ///

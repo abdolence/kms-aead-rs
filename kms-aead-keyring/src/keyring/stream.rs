@@ -30,9 +30,9 @@ where
 {
     /// An encryptor of one streamed value under the record's active randomised version, whose key
     /// id goes into the header, with the version's DEK through the
-    /// [`DekCache`](kms_aead::cache::DekCache). The encryptor is sync and holds the key derived for
-    /// the one value, never the DEK, until it is dropped: a later change of the version, a
-    /// compromised flag or a destroy, does not stop it. The write stores the encryption marker of
+    /// [`DekCache`](kms_aead::cache::DekCache). The encryptor is sync and never holds the DEK. It
+    /// holds the key derived for the one value until it is dropped: a later change of the version,
+    /// a compromised flag or a destroy, does not stop it. The write stores the encryption marker of
     /// this encryptor's record beside the object's own record, as for fields.
     ///
     /// # Errors
@@ -96,9 +96,9 @@ where
     /// `decrypt` checks it; the version's state and the policy; the version's algorithm; the DEK,
     /// decrypted through the cache; then the key commitment.
     ///
-    /// The decryptor holds the key derived for its value, never the DEK, until it is dropped: a
-    /// later destroy, shred or compromised flag of its version does not stop it. A caller makes one
-    /// per request, so that a shred takes effect for the next request.
+    /// The decryptor never holds the DEK. It holds the key derived for its value until it is
+    /// dropped: a later destroy, shred or compromised flag of its version does not stop it. A
+    /// caller makes one per request, so that a shred takes effect for the next request.
     ///
     /// # Errors
     ///

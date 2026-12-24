@@ -611,8 +611,8 @@ impl VerifyingKeySet {
     /// # Errors
     ///
     /// `INVALID_PUBLIC_KEY` when the document is not a JWK Set or a key breaks the rules above,
-    /// and `DUPLICATE_KEY_ID` when two keys share an id. The error names the key's position,
-    /// never its bytes.
+    /// and `DUPLICATE_KEY_ID` when two keys share an id. The error names the key's position. The
+    /// key's bytes are never included.
     pub fn from_jwks(jwks: &str) -> KmsAeadResult<Self> {
         let set: JwkSet = serde_json::from_str(jwks).map_err(|error| {
             KmsAeadSignatureError::invalid_public_key(&format!(

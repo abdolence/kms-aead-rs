@@ -99,8 +99,9 @@ impl AzureKmsProviderOptions {
 /// `0x02` layout that names a local KEK id or no version with `ASYMMETRIC_ENCRYPTED_DEK_FORMAT`.
 ///
 /// For the same reason, the plaintext Key Vault encrypts is the raw data encryption key of 16, 32
-/// or 64 bytes, not the key as Tink serialises it, so every [`AzureKmsAlgorithm`] takes it: AES
-/// key wrap takes only multiples of 8 bytes.
+/// or 64 bytes, so every [`AzureKmsAlgorithm`] takes it. Key Vault does not encrypt the key as
+/// Tink serialises it: AES key wrap takes only multiples of 8 bytes, which no serialised data
+/// encryption key is.
 pub struct AzureKmsProvider {
     client: KeyClient,
     azure_key_ref: AzureKmsKeyRef,

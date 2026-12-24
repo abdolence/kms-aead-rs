@@ -79,7 +79,7 @@ impl Display for LocalKekVersion {
 }
 
 /// One version of a local key encryption key: 32 bytes for AES-256-GCM, zeroised on drop.
-/// `Debug` shows the version and where the key came from, never the key.
+/// `Debug` shows the version and where the key came from. The key itself is never shown.
 ///
 /// Each loader takes the [`SymmetricKeyFormat`] of the key: [`Raw`](SymmetricKeyFormat::Raw), the
 /// 32 key bytes themselves, [`Base64`](SymmetricKeyFormat::Base64), their standard base64 with
@@ -130,7 +130,7 @@ impl LocalKek {
     /// `LOCAL_KEK_SOURCE` when the variable is not set, is not standard base64 where base64 is
     /// expected or is not an `oct` JWK where one is expected, and `LOCAL_KEK_LENGTH` when it is
     /// larger than 32 KiB or the key is not 32 bytes.
-    /// The error names the variable, never its value.
+    /// The error names the variable and never includes its value.
     pub fn from_env(
         version: LocalKekVersion,
         variable: &str,
@@ -160,7 +160,7 @@ impl LocalKek {
     /// `LOCAL_KEK_SOURCE` when the file cannot be read, is not a regular file, is not standard
     /// base64 where base64 is expected or is not an `oct` JWK where one is expected, and
     /// `LOCAL_KEK_LENGTH` when the file is larger than 32 KiB or the key is not 32 bytes. The error
-    /// names the path, never the content.
+    /// names the path. The content is never included.
     pub fn from_file(
         version: LocalKekVersion,
         path: &Path,

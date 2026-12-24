@@ -270,8 +270,8 @@ impl<B: AeadBackend> BeaconMac<B> {
     }
 
     /// The beacon of `value` under `dek`, the beacon key `key_id`, for the field `context`,
-    /// keeping `bits` bits. `context` names the field, such as a table and a column, and never a
-    /// row: equal values in one field must give equal beacons.
+    /// keeping `bits` bits. `context` names the field, such as a table and a column. It must never
+    /// name a row, since equal values in one field must give equal beacons.
     ///
     /// # Errors
     ///

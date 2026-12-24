@@ -31,9 +31,10 @@ pub enum KeysetSelection {
     /// and Tink decrypt a value under the key its prefix names, so one keyset reads the values of
     /// every version it holds.
     Readable(Purpose),
-    /// The one version, as the primary, also when it is compromised, and never a pending one. It is
-    /// the keyset of `DETERMINISTIC_ENCRYPT` for the probe of one version, since BigQuery encrypts
-    /// under the primary, and of a read through a compromised version.
+    /// The one version, as the primary, also when it is compromised. It is the keyset of
+    /// `DETERMINISTIC_ENCRYPT` for the probe of one version, since BigQuery encrypts under the
+    /// primary, and of a read through a compromised version. A pending version fails with
+    /// [`KeyringError::KeyVersionPending`].
     Single(KeyId),
 }
 
@@ -59,7 +60,7 @@ impl KeysetSelection {
 /// the export: after a rotation, a `Readable` keyset does not read the values of the new version
 /// until it is exported again.
 ///
-/// `Debug` shows the key URI, the encoding and the key ids, never the encrypted keyset.
+/// `Debug` shows the key URI, the encoding and the key ids. It never shows the encrypted keyset.
 #[derive(Clone)]
 pub struct EncryptedKeyset<E: KeysetEncoding> {
     bytes: Vec<u8>,
@@ -125,7 +126,7 @@ where
 {
     /// The versions `selection` names as a Tink keyset encrypted by the keyring's KMS key, for
     /// BigQuery's `KEYS.KEYSET_CHAIN` in the KMS key's location. An administrative call: it
-    /// decrypts every selected key through the provider, never through the
+    /// decrypts every selected key through the provider without using the
     /// [`DekCache`](kms_aead::cache::DekCache), and encrypts the keyset, so it needs the KMS key's
     /// encrypt and decrypt rights. The process holds the selected keys for the duration of the call
     /// only.
@@ -137,9 +138,9 @@ where
     /// The keys inside are the versions' own keys. The keyset never decrypts as a version's key:
     /// what the KMS decrypts from it is a serialised keyset, which is no serialised Tink key.
     ///
-    /// A query binds the export as two parameters, never as SQL text:
-    /// `KEYS.KEYSET_CHAIN(@kms_key, @keyset)`, with [`key_uri`](EncryptedKeyset::key_uri) a
-    /// `STRING` parameter and [`value`](EncryptedKeyset::value) a `BYTES` one.
+    /// A query binds the export as two parameters: `KEYS.KEYSET_CHAIN(@kms_key, @keyset)`, with
+    /// [`key_uri`](EncryptedKeyset::key_uri) a `STRING` parameter and
+    /// [`value`](EncryptedKeyset::value) a `BYTES` one. Never write the export into the SQL text.
     ///
     /// # Errors
     ///

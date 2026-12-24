@@ -3,11 +3,11 @@
 //! application's re-encryption over the records a query of that marker finds, one record or one
 //! batch at a time.
 //!
-//! A sweep is a job the application runs, a CLI or a Kubernetes Job, never a task inside the
-//! library: only the application knows its tables, its queries and its write rules. It re-encrypts
-//! after a rotation, to retire the old version, and migrates envelope values to keyring values. It
-//! runs on a schedule, and again until its [`SweepReport`] shows nothing scanned; retiring the old
-//! version is a separate step of the administrative job.
+//! A sweep is a job the application runs, a CLI or a Kubernetes Job. The library runs no sweep
+//! task of its own, since only the application knows its tables, its queries and its write rules.
+//! The job re-encrypts after a rotation, to retire the old version, and migrates envelope values to
+//! keyring values. It runs on a schedule, and again until its [`SweepReport`] shows nothing
+//! scanned; retiring the old version is a separate step of the administrative job.
 //!
 //! # The encryption marker
 //!
@@ -112,7 +112,7 @@
 //! Values written by kms-aead 0.29 or earlier are in layouts this call does not read, and fail
 //! with the code `LEGACY_FORMAT`: they are rewritten in place first, on kms-aead 0.33 with its
 //! `legacy-formats` feature, whose `KmsAeadEnvelope::upgrade_legacy_value` takes the value's AAD.
-//! The layout of a value is always the marker's, never guessed from its bytes.
+//! The layout of a value is always the marker's. It is never guessed from the value's bytes.
 //!
 //! # Cancellation
 //!

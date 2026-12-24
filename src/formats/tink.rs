@@ -251,7 +251,7 @@ impl TinkKeyset {
     }
 }
 
-/// The primary and the key ids, never the keys.
+/// The primary and the key ids. The keys are never shown.
 impl Debug for TinkKeyset {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TinkKeyset")

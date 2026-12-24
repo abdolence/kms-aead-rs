@@ -64,7 +64,7 @@
 //! A deterministic column leaks which rows hold equal values and how often each value occurs,
 //! to anyone who reads it, and a leaked key lets its holder test guesses against the whole
 //! column offline. Deterministic encryption fits fields that are queried and have high entropy,
-//! such as emails and external ids, and never low-cardinality fields such as a status or a
+//! such as emails and external ids. Never use it for low-cardinality fields such as a status or a
 //! country.
 //!
 //! With the `deterministic` feature, `Encryptor::encrypt_deterministic` encrypts a value under the

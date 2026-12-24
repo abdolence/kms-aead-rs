@@ -506,7 +506,7 @@ impl DekCache {
     }
 }
 
-/// The options of an enabled cache, never its entries.
+/// The options of an enabled cache. Its entries are never shown.
 impl Debug for DekCache {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_tuple("DekCache")

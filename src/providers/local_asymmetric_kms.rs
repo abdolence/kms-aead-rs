@@ -29,7 +29,7 @@ const EPHEMERAL_RSA_KEY_BITS: usize = 2048;
 /// [`PrivateKeyFormat`]: [`Pkcs8Der`](PrivateKeyFormat::Pkcs8Der), the DER, or
 /// [`Pkcs8Pem`](PrivateKeyFormat::Pkcs8Pem), a `PRIVATE KEY` PEM block. The format is never
 /// guessed from the bytes. A file or a variable holds at most 32 KiB, the one cap of every local
-/// key of the two crates. `Debug` shows the version and the source, never the key.
+/// key of the two crates. `Debug` shows the version and the source. The key is never shown.
 pub struct LocalAsymmetricKek {
     version: LocalKekVersion,
     pkcs8_der: SecretValue,
@@ -63,7 +63,7 @@ impl LocalAsymmetricKek {
     ///
     /// `LOCAL_KEK_SOURCE` when the file cannot be read or is not a regular file,
     /// `LOCAL_KEK_LENGTH` when it is larger than 32 KiB, and the errors of
-    /// [`from_secret`](Self::from_secret). The error names the path, never the content.
+    /// [`from_secret`](Self::from_secret). The error names the path. The content is never included.
     pub fn from_file(
         version: LocalKekVersion,
         path: &Path,
@@ -85,7 +85,8 @@ impl LocalAsymmetricKek {
     ///
     /// `LOCAL_KEK_SOURCE` when the variable is not set or is not base64 where base64 is expected,
     /// `LOCAL_KEK_LENGTH` when it is larger than 32 KiB, and the errors of
-    /// [`from_secret`](Self::from_secret). The error names the variable, never its value.
+    /// [`from_secret`](Self::from_secret). The error names the variable and never includes its
+    /// value.
     pub fn from_env(
         version: LocalKekVersion,
         variable: &str,
@@ -155,12 +156,12 @@ struct LocalAsymmetricVersion<B: AeadBackend> {
 /// The local KMS with an asymmetric KEK: RSA private keys the process holds, one per version,
 /// on the backend `B`, for development, tests and single-host installs, as
 /// [`LocalKmsProvider`](super::LocalKmsProvider) is for a symmetric KEK. Its [`KekRef`] is
-/// [`KmsProvider::Local`] and the id, as `LocalKmsProvider`'s, so an id names one KEK, symmetric
-/// or asymmetric, never both. [`public_key`](Self::public_key) hands a version's public half to
-/// the producers, whose DEKs this provider decrypts.
+/// [`KmsProvider::Local`] and the id, as `LocalKmsProvider`'s, so an id names one KEK, which is
+/// either symmetric or asymmetric. [`public_key`](Self::public_key) hands a version's public half
+/// to the producers, whose DEKs this provider decrypts.
 ///
 /// Each constructor logs one `INFO` event naming the KEK id, its versions, where each came from,
-/// and the fingerprint of the version that encrypts, never a key.
+/// and the fingerprint of the version that encrypts. No key is ever logged.
 ///
 /// # Encrypted keys
 ///
@@ -399,7 +400,7 @@ impl<B: AeadBackend> LocalAsymmetricKmsProvider<B> {
     }
 }
 
-/// The KEK, the algorithm, the versions and the version that encrypts, never a key.
+/// The KEK, the algorithm, the versions and the version that encrypts. No key is ever shown.
 impl<B: AeadBackend> Debug for LocalAsymmetricKmsProvider<B> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("LocalAsymmetricKmsProvider")

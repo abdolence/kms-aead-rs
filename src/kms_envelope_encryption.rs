@@ -843,8 +843,8 @@ where
     }
 
     /// `encrypted_dek` encrypted again under the KEK version the provider encrypts with now, as
-    /// [`reencrypt_dek`](Self::reencrypt_dek) does for the DEK in a value: two KMS calls, never
-    /// through the [`DekCache`], and the same key in the new encrypted DEK. It serves the keys
+    /// [`reencrypt_dek`](Self::reencrypt_dek) does for the DEK in a value: two KMS calls that
+    /// bypass the [`DekCache`], and the same key in the new encrypted DEK. It serves the keys
     /// stored apart from their values, such as those of the `*_with_encrypted_dek` calls, of
     /// beacons and of deterministic fields, and a DEK that many values share.
     ///

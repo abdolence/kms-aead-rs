@@ -42,7 +42,7 @@ impl RsaPublicKeyComponents<'_> {
 /// a SubjectPublicKeyInfo in DER, an RSA key of 2048, 3072 or 4096 bits; 2048 bits is deprecated
 /// and stays for the keys that exist. It is read and written in a named [`PublicKeyFormat`]:
 /// [`SpkiDer`](PublicKeyFormat::SpkiDer), [`SpkiPem`](PublicKeyFormat::SpkiPem) and
-/// [`Jwk`](PublicKeyFormat::Jwk), and never [`Raw`](PublicKeyFormat::Raw).
+/// [`Jwk`](PublicKeyFormat::Jwk). [`Raw`](PublicKeyFormat::Raw) is refused.
 ///
 /// A producer pins it in its configuration: a producer that takes a public key from an
 /// unauthenticated place encrypts for whoever supplied it. [`to_json`](Self::to_json) and
