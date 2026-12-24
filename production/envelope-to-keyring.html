@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -183,7 +183,7 @@
 needs central rotation and retirement of keys, or BigQuery and Tink reads across rotations, see
 <a href="../keyring.html">Keyring and field encryption</a>. The values that <code>KmsAeadEnvelope</code> wrote, per call or
 store-less, move to keyring values in five steps. An <code>EncryptionMarker</code> is the 5 bytes a record
-stores beside its encrypted fields to name the key versions they are under, <code>0x01</code> and an epoch
+stores beside its encrypted fields to name the key versions they are under: <code>0x01</code> and an epoch
 that counts re-encryptions, see <a href="./sweeps.html#the-encryption-marker">The encryption marker</a>:</p>
 <ol>
 <li>the model gains <code>encryption_marker: EncryptionMarker</code>, and every record without one reads as

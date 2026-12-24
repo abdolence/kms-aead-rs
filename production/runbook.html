@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -207,11 +207,12 @@ Rehearse each on a staging keyring, on a schedule, and record how long propagati
 a version that is active at once. The replacement skips the staged wait on purpose: encrypting
 under the leaked key stops at each process’s next refresh, and a process that has not seen the
 replacement yet reloads its record once, rate-limited, when it meets a value under it. When the
-KMS cannot encrypt a new DEK, the flag lands alone and <code>encrypt</code> fails with <code>NoActiveVersion</code>;
-once the KMS answers, <code>rotate</code> and <code>promote_now</code> at once, since nothing encrypts under the
-purpose meanwhile, or <code>promote_now</code> the pending version if the purpose has one. <code>promote</code> would
-refuse with <code>PromotionTooEarly</code> for up to <code>record_ttl</code> from the staging. A pending version itself
-is never compromised: <code>destroy</code> it instead;</li>
+KMS cannot encrypt a new DEK, only the flag is written and <code>encrypt</code> fails with
+<code>NoActiveVersion</code>. Once the KMS answers, <code>rotate</code> and <code>promote_now</code> at once, since nothing
+encrypts under the purpose meanwhile. If the purpose already has a pending version,
+<code>promote_now</code> that one instead. In both cases <code>promote</code> would refuse with <code>PromotionTooEarly</code> for
+up to <code>record_ttl</code> from the staging. A pending version itself is never compromised: <code>destroy</code> it
+instead;</li>
 <li>every process stops using the key within the bound of the
 <a href="../keyring/record-cache.html#how-late-a-change-is-seen">record cache</a>, and its DEK is evicted from
 the DEK cache. With the default <code>Block</code> policy values under the version stop decrypting
@@ -263,7 +264,6 @@ KEK, follow the IAM over-grant steps. If the attacker may also write the keyring
 <a href="#a-version-the-administrative-job-did-not-create">A version the administrative job did not create</a> and the store-writer threat in
 <a href="../security.html#keyring-deployment">Keyring deployment</a>.</p>
 <h2 id="a-version-the-administrative-job-did-not-create"><a class="header" href="#a-version-the-administrative-job-did-not-create">A version the administrative job did not create</a></h2>
-<p>A version in the keyring record that the administrative job did not create.</p>
 <ol>
 <li>If the version is active, <code>mark_compromised</code> it, so that nothing new is encrypted under it from
 each process’s next refresh. If it is pending, <code>destroy</code> it;</li>
@@ -272,8 +272,8 @@ each process’s next refresh. If it is pending, <code>destroy</code> it;</li>
 encrypted under it;</li>
 <li>check the KMS audit log for the <code>Encrypt</code> call that encrypted its DEK. None means its encrypted
 DEK was copied or relabelled from another version, of this keyring or of another under the
-same KEK, which the KMS decrypts as it would the original; one from a principal other than the
-administrative job is an IAM over-grant, see
+same KEK, which the KMS decrypts as it would the original. A call from a principal other than
+the administrative job is an IAM over-grant, see
 <a href="#a-kms-iam-over-grant">A KMS IAM over-grant</a>;</li>
 <li>audit who can write the keyring store: the application has no write, and only the
 administrative job should.</li>
@@ -281,10 +281,11 @@ administrative job should.</li>
 <h3 id="how-the-case-shows"><a class="header" href="#how-the-case-shows">How the case shows</a></h3>
 <p>This case starts from the <code>ERROR</code> event of a refused record that moves backwards, or from a version
 in the record that the administrative job’s log does not show. The event’s <code>rule</code> names the version
-that moved backwards, except <code>the re-encryption epoch moved back</code>, which names none: compare the
-versions of the record in the store with the job’s log to find the one it did not create. Either
-means that something other than the job wrote the record: a restore, which <a href="#the-keyring-record-was-deleted-or-corrupted">The keyring record was deleted or
-corrupted</a> covers, or a writer of the store.</p>
+that moved backwards, except <code>the re-encryption epoch moved back</code>, which names none. For that rule,
+compare the versions of the record in the store with the job’s log to find the one the job did not
+create. Either means that something other than the job wrote the record: a restore, which
+<a href="#the-keyring-record-was-deleted-or-corrupted">The keyring record was deleted or corrupted</a> covers,
+or a writer of the store.</p>
 <h2 id="the-keyring-record-was-deleted-or-corrupted"><a class="header" href="#the-keyring-record-was-deleted-or-corrupted">The keyring record was deleted or corrupted</a></h2>
 <p>The record is gone from the store, or unreadable.</p>
 <ol>
@@ -324,7 +325,7 @@ cached record and logs the <code>WARN</code> of a failed revalidation, and new p
 <h2 id="a-kms-outage"><a class="header" href="#a-kms-outage">A KMS outage</a></h2>
 <p>DEKs in the cache serve reads and writes until their TTL. A longer DEK cache TTL buys time at the
 cost of a longer life of plaintext keys in memory. No decryption, encryption or rotation succeeds
-until the KMS returns, and errors carry the provider’s message. <code>mark_compromised</code> still lands the
+until the KMS returns, and errors carry the provider’s message. <code>mark_compromised</code> still writes the
 flag.</p>
 <h2 id="a-scopes-values-must-become-unreadable"><a class="header" href="#a-scopes-values-must-become-unreadable">A scope’s values must become unreadable</a></h2>
 <p>To make a scope’s values unrecoverable on purpose, destroy the keys that decrypt them: the KEK’s

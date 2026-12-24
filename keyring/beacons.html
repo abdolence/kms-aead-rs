@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,21 +179,20 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="beacons"><a class="header" href="#beacons">Beacons</a></h1>
-<p>This page covers how a keyring computes, probes and rotates beacons. Beacons need no Cargo feature.
-The generic <a href="../beacons.html">Beacons</a> page owns the primitive, <code>Beacon&lt;T&gt;</code> and <code>BeaconBits</code>, what a
-beacon leaks, its bits and its normalisation; <a href="../formats/values.html#beacons">Formats</a> has its bytes.
-To choose between a beacon and a deterministic field, read
-<a href="../use-cases/equality-lookups.html">Find a user by an encrypted email</a>.</p>
-<p>A beacon, or blind index, finds rows by a field’s value without decrypting the column: a
-truncated HMAC-SHA256 of the value, stored beside the field’s randomised value, which a data store
-matches by equality. The keyring computes beacons under its beacon versions, of the purpose
+<p>A beacon, or blind index, finds rows by a field’s value without decrypting the column: a truncated
+HMAC-SHA256 of the value, stored beside the field’s randomised value. A data store matches the
+beacon by equality. The keyring computes beacons under its beacon versions, of the purpose
 <code>Purpose::Beacon</code>, which rotate like any other.</p>
+<p>Beacons need no Cargo feature. <code>Beacon&lt;T&gt;</code> and <code>BeaconBits</code>, what a beacon leaks, its bits and its
+normalisation are in <a href="../beacons.html">Beacons</a>, and its bytes in
+<a href="../formats/values.html#beacons">Formats</a>. To choose between a beacon and a deterministic field, read
+<a href="../use-cases/equality-lookups.html">Find a user by an encrypted email</a>.</p>
 <h2 id="what-a-beacon-leaks"><a class="header" href="#what-a-beacon-leaks">What a beacon leaks</a></h2>
 <p>What a beacon leaks, and what a leaked beacon key allows, is in
 <a href="../beacons.html#what-a-beacon-leaks">What a beacon leaks</a>. The keyring computes a beacon in a field’s
-context, <code>&lt;kind&gt;/&lt;field&gt;</code> such as <code>user/email</code>, with no entity id: equal values in different rows
-give equal beacons, which is what a lookup matches. A beacon of one field never matches a beacon of
-another.</p>
+context, <code>&lt;kind&gt;/&lt;field&gt;</code> such as <code>user/email</code>, with no entity id. Equal values in different rows
+therefore give equal beacons, and a lookup matches them. A beacon of one field never matches a
+beacon of another.</p>
 <h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
 <p>A keyring with beacon versions names their algorithm in its <code>KeyringAlgorithms</code>: HMAC-SHA256, the
 one <code>BeaconAlgorithm</code> has. An encryptor’s <code>beacon</code> computes the beacon of a value under the active
@@ -296,8 +295,9 @@ the next refresh of each process, so lookups find the beacons computed under it 
 process has seen the promotion;</li>
 <li>a beacon cannot be re-encrypted, since it is a MAC of the plaintext. The promotion moves the
 keyring’s re-encryption epoch on, so every row written before it has an <code>EncryptionMarker</code> below
-the current one and a re-index sweep visits it, see <a href="../production/sweeps.html">Sweeps</a>. It reads
-the value, computes the beacon again under the active version and writes the encryptor’s marker;
+the current one and a re-index sweep visits it, see <a href="../production/sweeps.html">Sweeps</a>. The sweep
+reads the value, computes the beacon again under the active version and writes the encryptor’s
+marker;
 a row without a beacon gets the marker alone;</li>
 <li>once the sweep reports no failure and the version’s range query returns nothing, <code>retire</code> the
 old version, and its probe drops out of every lookup, see
@@ -306,8 +306,9 @@ old version, and its probe drops out of every lookup, see
 <p><code>beacon.key_id()</code> reads the key id of a stored beacon, so that the sweep recomputes only the beacons
 under an older version. In the re-encryption of the sweep, see
 <a href="../production/sweeps.html#running-a-sweep">Running a sweep</a>, <code>reindex</code> handles one row: a beacon under the active
-version keeps its bytes and only the value is re-encrypted; any other gives both again from the
-plaintext. The caller writes the returned row back, conditional on the row as it was read:</p>
+version keeps its bytes and only the value is re-encrypted; for any other, the value is encrypted
+and the beacon computed again from the plaintext. The caller writes the returned row back,
+conditional on the row as it was read:</p>
 <pre><code class="language-rust"><span class="boring">use kms_aead::backends::Ring;
 </span><span class="boring">use kms_aead::providers::LocalKmsProvider;
 </span><span class="boring">use kms_aead::{Beacon, BeaconBits};

@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -272,8 +272,8 @@ signed, or whose signature a writer stripped, is not read.</li>
 <h2 id="what-only-required-closes"><a class="header" href="#what-only-required-closes">What only <code>Required</code> closes</a></h2>
 <p>Under <code>VerifyIfSigned</code>, a running process that holds a signed record refuses a later unsigned one
 with <code>RECORD_SIGNATURE_REMOVED</code>, keeps the record it holds and logs an <code>ERROR</code>. The refusal is
-sticky: it lasts as long as the process, and a process that starts after a writer stripped the signature has no
-record to compare with and reads whatever the store holds. Only <code>Required</code> protects those
+sticky: it lasts as long as the process. A process that starts after a writer stripped the signature
+has no record to compare with and reads whatever the store holds. Only <code>Required</code> protects those
 processes, and the keyring whose record was never signed. Run <code>Required</code> on every application
 once step 3 is done.</p>
 <p>A signature proves that a signer wrote the record, and not that it is the latest. A store writer

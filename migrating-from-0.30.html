@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -201,10 +201,10 @@ renamed without aliases.</li>
 the store as shredded</a>.</p>
 <p>Everything else is additive, see <a href="#new-in-031">New in 0.31</a>.</p>
 <h2 id="the-unsupported-algorithm-error"><a class="header" href="#the-unsupported-algorithm-error">The unsupported algorithm error</a></h2>
-<p><code>KmsAeadUnsupportedAlgorithmError::algorithm</code> is a <code>BackendAlgorithm</code> in 0.31, an <code>AeadAlgorithm</code>
-in 0.30, so that the one error names whichever algorithm a backend lacks: an AEAD algorithm, as
-AES-256-GCM-SIV on ring, or an asymmetric KEK algorithm, as RSA-OAEP (RSA encryption with OAEP
-padding) on ring. The variant, <code>KmsAeadError::UnsupportedAlgorithm</code>, and its code,
+<p><code>KmsAeadUnsupportedAlgorithmError::algorithm</code> is a <code>BackendAlgorithm</code> in 0.31 and was an
+<code>AeadAlgorithm</code> in 0.30. The one error now names whichever algorithm a backend lacks: an AEAD
+algorithm, as AES-256-GCM-SIV on ring, or an asymmetric KEK algorithm, as RSA-OAEP (RSA encryption
+with OAEP padding) on ring. The variant, <code>KmsAeadError::UnsupportedAlgorithm</code>, and its code,
 <code>UNSUPPORTED_ALGORITHM</code>, do not change.</p>
 <div class="table-wrapper">
 <table>
@@ -223,10 +223,10 @@ padding) on ring. The variant, <code>KmsAeadError::UnsupportedAlgorithm</code>, 
 name, so a log line that printed <code>error.algorithm</code> prints the same text.</p>
 <h2 id="purpose-and-keyalgorithm"><a class="header" href="#purpose-and-keyalgorithm">Purpose and KeyAlgorithm</a></h2>
 <p><code>Purpose</code> and <code>KeyAlgorithm</code> of kms-aead-keyring gain the <code>Mac</code> variant for the MAC versions of a
-keyring, a MAC being a keyed tag that proves the bytes it covers are unchanged, see
+keyring. A MAC is a keyed tag that proves the bytes it covers are unchanged, see
 <a href="./signing.html#macs-in-a-keyring">MACs in a keyring</a>. Both are <code>#[non_exhaustive]</code> from 0.31, so an
-exhaustive <code>match</code> on either needs a <code>_</code> arm: a breaking change for every such <code>match</code>, made once so
-that a later purpose is additive.</p>
+exhaustive <code>match</code> on either needs a <code>_</code> arm. This breaks every such <code>match</code> once, so that a later
+purpose is additive.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -300,36 +300,36 @@ record.</p>
 <p>The features that enable AWS KMS turn on aws-config’s <code>credentials-login</code>, so that the default
 credentials chain takes the session of <code>aws login</code>, as the AWS CLI does.</p>
 <h2 id="readers-before-producers"><a class="header" href="#readers-before-producers">Readers before producers</a></h2>
-<p>The encrypted DEK a public key encrypts is a layout of 0.31, which starts with <code>0x02</code>, and no
+<p>A DEK encrypted with a public key has a new layout in 0.31, which starts with <code>0x02</code>, and no
 earlier release reads it, see <a href="./formats/values.html#deks-encrypted-with-a-public-key">DEKs encrypted with a public
-key</a>. A deployment moves every reader, every
+key</a>. Move every reader, meaning every
 application and administrative job that decrypts, to 0.31 before the first producer encrypts with a
-public key, as every reader moved to 0.30 before the first value in Tink’s envelope format, see
-<a href="./migrating-from-0.29.html#upgrading-stored-values">Upgrading stored values</a>. Nothing already stored changes: the
-encrypted DEKs the KMS encrypted keep their bytes and keep decrypting.</p>
-<p>A keyring record gains a <code>signature</code> member, which 0.30 reads and ignores, and which a 0.30
-administrative write removes, since 0.30 rewrites the record from its own fields: move every
-administrative binary to 0.31 before the first record is signed. A keyring’s first MAC version is
-created only once every process reads the keyring on 0.31, see
-<a href="./signing.html#macs-in-a-keyring">MACs in a keyring</a>.</p>
-<p>Run a keyring under an asymmetric KEK with <code>RecordSignaturePolicy::Required</code> on every application:
-anyone holding the public key can file a DEK of their own in its record, and under <code>VerifyIfSigned</code>
-a store writer who holds it plants a version for every process that starts afterwards, see <a href="./asymmetric-kek.html#keyrings-under-an-asymmetric-kek">Keyrings
-under an asymmetric KEK</a>. An existing Azure
-Key Vault or Vault Transit RSA deployment moves its encryptions to the producer in the order of
-<a href="./asymmetric-kek.html#migrating-an-azure-or-transit-rsa-deployment">Migrating an Azure or Transit RSA
+public key, as every reader moved to 0.30 before the first value in Tink’s envelope format was
+written, see
+<a href="./migrating-from-0.29.html#upgrading-stored-values">Upgrading stored values</a>. Nothing already stored
+changes: the DEKs the KMS encrypted keep their bytes and keep decrypting.</p>
+<p>A keyring record gains a <code>signature</code> member. 0.30 reads and ignores it, but a 0.30 administrative
+write removes it, since 0.30 rewrites the record from its own fields. Move every administrative
+binary to 0.31 before the first record is signed. A keyring’s first MAC version is created only once
+every process reads the keyring on 0.31, see <a href="./signing.html#macs-in-a-keyring">MACs in a keyring</a>.</p>
+<p>Run a keyring under an asymmetric KEK with <code>RecordSignaturePolicy::Required</code> on every application.
+Anyone holding the public key can file a DEK of their own in its record, and under <code>VerifyIfSigned</code>
+a store writer who holds the public key plants a version for every process that starts afterwards,
+see <a href="./asymmetric-kek.html#keyrings-under-an-asymmetric-kek">Keyrings under an asymmetric KEK</a>. An
+existing Azure Key Vault or Vault Transit RSA deployment moves its encryptions to the producer in
+the order of <a href="./asymmetric-kek.html#migrating-an-azure-or-transit-rsa-deployment">Migrating an Azure or Transit RSA
 deployment</a>.</p>
-<p>In 0.31 a store-less writer whose renewed DEK leaves the DEK cache before it encrypts uses the DEK
-it generated, in place of decrypting its encrypted DEK again. A store-less <code>encrypt</code> makes no KMS
-decryption under any provider, see
-<a href="./dek-caching.html#the-dek-lives-in-the-cache">The DEK lives in the cache</a>.</p>
+<p>In 0.31, when a store-less writer’s renewed DEK leaves the DEK cache before the writer encrypts,
+the writer uses the DEK it generated, instead of decrypting its encrypted DEK again. A store-less
+<code>encrypt</code> makes no KMS decryption under any provider, see <a href="./dek-caching.html#the-dek-lives-in-the-cache">The DEK lives in the
+cache</a>.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>0.31 uses one vocabulary: encrypt and decrypt for every confidentiality operation, and “open” only
-for opening a keyring. The keyring’s write handle, its re-encryption of a value under the active
-version, and the sweep’s encryption marker, the 5 bytes a record stores beside its encrypted
-fields to name the key versions they are under, take the new words. <code>KekProvider</code> and <code>KekVersion</code>
-take names that say they belong to any key of a KMS. No old name stays as an alias: a build that
-uses one fails until it uses the new one.</p>
+for opening a keyring. These take the new words: the keyring’s write handle, its re-encryption of a
+value under the active version, and the sweep’s encryption marker. The marker is the 5 bytes a
+record stores beside its encrypted fields to name the key versions they are under. <code>KekProvider</code> and
+<code>KekVersion</code> take names that say they belong to any key of a KMS. No old name stays as an alias: a
+build that uses one fails until it uses the new one.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -364,7 +364,7 @@ uses one fails until it uses the new one.</p>
 </tbody>
 </table>
 </div>
-<p>Nothing stored changes. A keyring record keeps its <code>seal_epoch</code> and <code>seal_epochs</code> keys, and a
+<p>Nothing stored changes. A keyring record keeps its <code>seal_epoch</code> and <code>seal_epochs</code> keys, and an
 encryption marker keeps its 5 bytes, <code>0x01</code> and the epoch, so records and markers that 0.30 wrote
 read in 0.31, and the reverse. The book’s sweep examples name the marker column <code>encryption_marker</code>
 where 0.30’s named it <code>seal</code>; an existing column keeps its name, since the library never reads a
@@ -448,15 +448,17 @@ deleted record.</li>
 <code>_</code> arm already. What each library store deletes, and what it leaves to the operator, is in
 <a href="./keyring/stores.html#what-a-delete-removes">What a delete removes</a>.</p>
 <h2 id="a-keyring-record-gone-from-the-store"><a class="header" href="#a-keyring-record-gone-from-the-store">A keyring record gone from the store</a></h2>
-<p>In 0.30 a running process kept a record that went missing from the store in use, with a <code>WARN</code>,
-and only new processes failed at <code>open</code>. In 0.31 the process takes it as a shredded keyring:</p>
+<p>In 0.30, when a record went missing from the store, a running process kept using its cached record,
+with a <code>WARN</code>, and only new processes failed at <code>open</code>. In 0.31 the process takes it as a shredded
+keyring:</p>
 <ul>
 <li>it destroys every version of its cached record in memory, and writes nothing. That evicts the
 keyring’s keys from the DEK cache;</li>
 <li>it logs a <code>WARN</code>, “The keyring store no longer holds the keyring record; every version is
 destroyed in this process”, or an <code>INFO</code> when the record it held had every version destroyed
-already, as a shred leaves it, sets the <code>changed</code> field of the <code>Keyring load</code> span to <code>deleted</code>,
-and stops revalidating and watching the keyring;</li>
+already, as a shred leaves it;</li>
+<li>it sets the <code>changed</code> field of the <code>Keyring load</code> span to <code>deleted</code>, and stops revalidating and
+watching the keyring;</li>
 <li>its handles then fail before any KMS call: encrypting with <code>NoActiveVersion</code>, reading with
 <code>KeyVersionDestroyed</code>, <code>reload</code> with <code>RecordMissing</code>;</li>
 <li>the registry’s next <code>open</code> of the id reads the store again: <code>RecordMissing</code>, or a record created
@@ -465,7 +467,7 @@ since. A handle opened before stays on the destroyed record.</li>
 <p>So an accidental deletion of a record stops a running process at its next revalidation, within
 <code>reload_min_interval</code> of the signal with push and once the cached record is older than <code>record_ttl</code>
 without. A record restored from a copy is refused by that process with <code>RecordRegressed</code>, because
-it revives versions the process holds destroyed, so the process restarts after a restore.</p>
+it revives versions the process holds destroyed, so restart the process after a restore.</p>
 <p>The text of the <code>WARN</code> ended in “the cached record stays in use” in 0.30, so change a log alert that
 matches that ending. The runbook is
 <a href="./production/runbook.html#the-keyring-record-was-deleted-or-corrupted">The keyring record was deleted or corrupted</a>.</p>

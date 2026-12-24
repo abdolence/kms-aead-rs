@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -183,7 +183,7 @@
 The client decrypts it as it arrives and decodes the records one by one. Neither side holds the
 export in memory, and the encrypted DEK travels inside the body. Feature <code>stream</code>, see
 <a href="../streaming.html">Streaming encryption</a>.</p>
-<p>The encryption sits on the bytes of the body, between the format and the socket:</p>
+<p>The encryption works on the bytes of the body, between the format and the socket:</p>
 <ul>
 <li>the server turns its items into bytes with a streaming format, such as JSON lines (one JSON
 document per line) of <a href="https://github.com/abdolence/axum-streams-rs">axum-streams</a>, and passes
@@ -191,11 +191,11 @@ the bytes through an <code>EncryptingStream</code>, which yields the header and 
 a time;</li>
 <li>the client passes the bytes of the response to <code>decrypting_stream</code> of the envelope, and hands
 the plaintext to the decoder of <a href="https://github.com/abdolence/reqwest-streams-rs">reqwest-streams</a>;</li>
-<li>the format knows nothing about encryption, and the envelope knows nothing about items. The
-body is one Cobblestone stream in the envelope form, the chunked encryption format of the C2SP
-specification, see <a href="../streaming.html#format">Format</a>, so the KMS is called as for any streamed
-value: one encryption per new DEK, one decryption per response per DEK cache TTL, see
-<a href="../dek-caching.html">DEK caching and reuse</a>.</li>
+<li>the format knows nothing about encryption, and the envelope knows nothing about items. The body is
+one Cobblestone stream (the chunked encryption format of the C2SP specification) in the envelope
+form, see <a href="../streaming.html#format">Format</a>, so the KMS is called as for any streamed value: one
+encryption per new DEK, one decryption per response per DEK cache TTL, see <a href="../dek-caching.html">DEK caching and
+reuse</a>.</li>
 </ul>
 <h2 id="the-server"><a class="header" href="#the-server">The server</a></h2>
 <p>The handler takes the body of the <code>StreamBodyAs</code> response, the encoded bytes, and sends it with an

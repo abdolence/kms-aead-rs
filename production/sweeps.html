@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -186,10 +186,8 @@ its queries and its write rules. The job runs on a schedule, and again until its
 shows nothing scanned. A run that stops part-way or fails on some records needs no checkpoint: the
 next run’s marker query returns exactly the records it did not write. Retiring the old version is
 a separate step of the administrative job, see <a href="#retiring-the-old-version">Retiring the old version</a>.</p>
-<p>This page covers the mechanism every store shares: the encryption marker, the queries for the
-records behind and under a version, re-encrypting a value, running the job, retiring the old
-version and the trust of re-encrypted values. Read it before the page of your store, which holds
-that store’s schema, queries and example; the rotation procedure that calls a sweep is
+<p>The mechanism is the same for every store. Each store has a page with its schema, its queries and
+an example, see <a href="#sweeps-by-store">Sweeps by store</a>. The rotation procedure that calls a sweep is
 <a href="./rotation.html">Rotate keys and re-encrypt values</a>.</p>
 <h2 id="the-encryption-marker"><a class="header" href="#the-encryption-marker">The encryption marker</a></h2>
 <p>A keyring record counts a re-encryption epoch, which moves on by one with every administrative write
@@ -338,12 +336,12 @@ whose key id is pending here or after a restore from an older backup, every retr
 <li>a key id the reloaded record lacks too fails with <code>KeyVersionUnknown</code>.</li>
 </ul>
 <p>A beacon cannot be re-encrypted: it is a MAC of the plaintext.
-<code>encryptor.is_current(beacon.key_id())</code> applies the same rule to it: <code>true</code> under the active beacon
-version of the encryptor’s record, and the beacon stays as it is; <code>false</code> under an older one, and
-the field is read with <code>decrypt_with_trust</code>, whose plaintext gives both the value under the active
-version, through the encryptor’s <code>encrypt</code>, and the beacon under the active beacon version, through
-its <code>beacon(field, &amp;plaintext)</code>; and <code>EncryptorOutdated</code> under a version newer than the encryptor’s
-record.</p>
+<code>encryptor.is_current(beacon.key_id())</code> applies the same rule to it. It returns <code>true</code> under the
+active beacon version of the encryptor’s record, and the beacon stays as it is. It returns <code>false</code>
+under an older one. The field is then read with <code>decrypt_with_trust</code>, and the plaintext gives both
+the value under the active version, through the encryptor’s <code>encrypt</code>, and the beacon under the
+active beacon version, through its <code>beacon(field, &amp;plaintext)</code>. Under a version newer than the
+encryptor’s record <code>is_current</code> fails with <code>EncryptorOutdated</code>.</p>
 <p>When nothing needs a re-encryption, the write still stores the encryptor’s marker, conditional on
 the record as the sweep read it, and the re-encryption returns <code>ReencryptOutcome::Skipped</code>.</p>
 <h2 id="running-a-sweep"><a class="header" href="#running-a-sweep">Running a sweep</a></h2>
@@ -351,8 +349,8 @@ the record as the sweep read it, and the re-encryption returns <code>ReencryptOu
 <code>concurrency</code> in flight, and counts what happened. <code>sweep::reencrypt_records_batched</code> cuts the same stream into
 batches, re-encrypted and written back one batch per call, as <code>BatchedSweepOptions</code> sets: 100
 candidates a batch and 4 batches in flight by default, <code>DEFAULT_BATCH_SIZE</code> and
-<code>DEFAULT_CONCURRENCY</code>. The stream returns each candidate as a <code>Result</code>, so that the query that finds
-them can fail into the report rather than end the sweep in silence. A sweep is data plane: it takes
+<code>DEFAULT_CONCURRENCY</code>. The stream returns each candidate as a <code>Result</code>, so that a failure of the
+query that finds them is counted in the report. A sweep is data plane: it takes
 a <code>Keyring</code> and needs the application’s rights only, since a re-encryption encrypts under a DEK the
 record already holds. The rotation before it and the <code>retire</code> after it are the administrative job’s,
 on a <code>KeyringAdmin</code>. Here over an in-memory table, with both in one process:</p>
@@ -498,7 +496,7 @@ println!("{report:?}");
 </div>
 <p>A failure does not stop the sweep. A stream whose query cannot go on returns its error and ends. A
 re-encryption that fails with <code>EncryptorOutdated</code> is a failure of the second row: a process with a
-newer record rewrote the record after the query returned it, and the next run’s query no longer
+newer record rewrote the record after the query returned it. The next run’s query no longer
 returns it, because the process that encrypted it stamped a newer marker. A value under a version
 the store’s record itself holds as pending fails in every run instead, see above. The events are in
 <a href="../observability/spans-and-events.html#keyring-events">Keyring events</a>.</p>
@@ -509,7 +507,7 @@ id, so read the sweep’s log as an administrative log.</p>
 application’s own error type, any type that implements <code>Display</code>. The keyring’s calls inside it
 return a <code>KeyringError</code>, and a <code>From</code> impl on the application’s error lets <code>?</code> convert it, as the
 examples on <a href="./sweeps/firestore.html">Firestore</a>, <a href="./sweeps/postgres.html">PostgreSQL</a> and
-<a href="./sweeps/bigquery.html">BigQuery</a> do with an error of their data store; a re-encryption with no
+<a href="./sweeps/bigquery.html">BigQuery</a> do with an error of their data store. A re-encryption with no
 errors of its own returns <code>KeyringResult&lt;ReencryptOutcome&gt;</code>, as above. The error’s <code>Display</code> is the
 application’s text and goes to the log as it is, so it carries no value, secret or personal data.
 The report counts failures and keeps no error: an application that wants the errors themselves
@@ -546,7 +544,7 @@ purposes, keep reading their values in SQL and in Tink. No call brings a destroy
 back.</li>
 </ol>
 <p><code>destroy</code> removes the encrypted DEK from the record only. A backup of the record still holds it, and
-so does every copy of a keyset exported while the version decrypted, both decrypted by the KMS as
+so does every copy of a keyset exported while the version decrypted. The KMS decrypts both as
 long as the KEK version that encrypted them exists, see
 <a href="../use-cases/erase-a-tenant.html#what-survives-a-shred">What survives a shred</a>.
 <code>dangerously_shred()</code> destroys every version and deletes the record, with the same copies left

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -179,19 +179,19 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="stored-values"><a class="header" href="#stored-values">Stored values</a></h1>
-<p>This page specifies the types that carry what the library writes to a data store and reads back,
-and how they are stored. To encrypt the columns of a table, start with <a href="./use-cases/encrypt-fields.html">Encrypt personal data and
-secrets in your database</a>. The bytes of each layout are in
-<a href="./formats/values.html">Values and DEKs</a>.</p>
-<p>Three types are involved:</p>
+<p>Two types carry what the library writes to a data store and reads back, and a trait fixes the bytes
+inside them:</p>
 <ul>
 <li><code>Encrypted&lt;T, F&gt;</code>: an encrypted value that decrypts to a <code>T</code>, in the layout of the format <code>F</code>;</li>
 <li><code>Beacon&lt;T&gt;</code>: a blind index of a <code>T</code>, stored beside its encrypted value for lookups;</li>
 <li><code>Plaintext</code>: the trait of every <code>T</code>, which fixes the bytes a value is encrypted as.</li>
 </ul>
 <p>The <code>T</code> is a type of the application, such as an <code>Email</code> newtype, so a column names what it
-holds: <code>Encrypted&lt;Email, Envelope&gt;</code> and <code>Beacon&lt;Email&gt;</code>. Neither type holds a <code>T</code>, only the bytes
-to store.</p>
+holds: <code>Encrypted&lt;Email, Envelope&gt;</code> and <code>Beacon&lt;Email&gt;</code>. Neither type holds a <code>T</code>, only the bytes to
+store.</p>
+<p>To encrypt the columns of a table, start with <a href="./use-cases/encrypt-fields.html">Encrypt personal data and secrets in your
+database</a>. The bytes of each layout are in <a href="./formats/values.html">Values and
+DEKs</a>.</p>
 <h2 id="encryptedt-f"><a class="header" href="#encryptedt-f"><code>Encrypted&lt;T, F&gt;</code></a></h2>
 <p>Every call that encrypts returns an <code>Encrypted&lt;T, F&gt;</code>. The format <code>F</code> comes from
 <code>kms_aead::formats</code> and fixes the layout of the bytes:</p>
@@ -216,8 +216,8 @@ authenticated: a changed key id fails to decrypt;</li>
 key: the application keeps track of the key that decrypts it;</li>
 <li>the randomised formats encrypt equal plaintexts into different values, so they have no <code>==</code>.
 Compare <code>value()</code> to tell whether two values are the same stored bytes;</li>
-<li>only <code>Deterministic</code> values are equal for equal plaintexts under one key and one AAD, which is
-what a lookup by the encrypted value needs, see <a href="./deterministic.html">Deterministic encryption</a>;</li>
+<li>only <code>Deterministic</code> values are equal for equal plaintexts under one key and one AAD. A lookup by
+the encrypted value needs this, see <a href="./deterministic.html">Deterministic encryption</a>;</li>
 <li><code>Debug</code> shows the length only.</li>
 </ul>
 <p>See <a href="./formats/values.html#formats-of-encrypted">Formats of <code>Encrypted</code></a> for the layout and the shortest
@@ -509,14 +509,14 @@ values, such as BigQuery’s <code>AEAD.DECRYPT_STRING</code>, decode them:</p>
 </tbody>
 </table>
 </div>
-<p>A stored value is as long as its encoding plus a fixed overhead, so whoever reads the store reads
-the length of the plaintext: the number of digits of an integer, the length of a string. There is
-no impl for <code>bool</code> for this reason, since <code>true</code> and <code>false</code> differ in length. A type whose length
-must not show pads its encoding to a fixed length in its own <code>Plaintext</code> impl.</p>
+<p>A stored value is as long as its encoding plus a fixed overhead, so whoever reads the store learns
+the length of the plaintext: the number of digits of an integer, the length of a string. For this
+reason there is no impl for <code>bool</code>: <code>true</code> and <code>false</code> differ in length. A type whose length must
+not show pads its encoding to a fixed length in its own <code>Plaintext</code> impl.</p>
 <ul>
 <li><code>decrypt</code> fails with <code>INVALID_PLAINTEXT</code> when the plaintext is not an encoding of <code>T</code>, and the
 error never quotes the bytes;</li>
-<li>the decrypted value belongs to the application, which protects it. Only <code>SecretValue</code> as <code>T</code> is
+<li>protecting the decrypted value is the application’s job. Only <code>SecretValue</code> as <code>T</code> is
 zeroised on drop; <code>String</code> and <code>Vec&lt;u8&gt;</code> take over the decrypted buffer without a copy;</li>
 <li>a beacon is the HMAC of the encoded bytes, so normalisation, such as lowercasing an email, is
 the newtype’s job, see <a href="./beacons.html">Beacons</a>.</li>

@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -249,8 +249,8 @@ that holds the key can compute a valid tag, so a MAC protects the bytes from who
 store, and says nothing about which service wrote them.</p>
 <h2 id="rotation"><a class="header" href="#rotation">Rotation</a></h2>
 <p>A MAC version rotates and retires like the others, see <a href="../production/rotation.html">Rotate keys and re-encrypt
-values</a>. A sweep re-encrypts <code>Encrypted</code> fields and does not touch MACs, and a value
-under a retired version fails with <code>KEY_VERSION_RETIRED</code>. Authenticate the payloads that still
+values</a>. A sweep re-encrypts <code>Encrypted</code> fields and does not touch MACs.
+A value under a retired version fails with <code>KEY_VERSION_RETIRED</code>. Authenticate the payloads that still
 matter again under the active version before retiring the old one. Messages that are consumed within
 minutes, such as a queue’s, need no such pass: wait for them to drain.</p>
 <h2 id="a-signature-instead"><a class="header" href="#a-signature-instead">A signature instead</a></h2>
@@ -269,7 +269,8 @@ services:</p>
 </table>
 </div>
 <p>A webhook your customers verify, a release, and a record whose writer must be told apart from its
-readers are signatures. See <a href="./publish-verifiable.html">Publish a rate sheet or a release anyone can verify</a>, and
+readers need a signature. See
+<a href="./publish-verifiable.html">Publish a rate sheet or a release anyone can verify</a>, and
 <a href="../production/signed-records.html">Protect the keyring record</a> for the keyring’s own record.</p>
 <h2 id="what-to-watch-for"><a class="header" href="#what-to-watch-for">What to watch for</a></h2>
 <ul>

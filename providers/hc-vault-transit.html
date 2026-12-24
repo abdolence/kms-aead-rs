@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -181,11 +181,11 @@
                         <h1 id="hashicorp-vault-transit"><a class="header" href="#hashicorp-vault-transit">HashiCorp Vault Transit</a></h1>
 <p>Feature <code>hashicorp-vault-transit-kms-encryption</code>, or one root store variant and
 <code>hashicorp-vault-transit-kms-encryption-tls-aws-lc-rs</code>, see <a href="../features.html">Cargo features</a>.</p>
-<p>The provider encrypts DEKs with a key of the Vault Transit secrets engine. <code>HcVaultTransitKeyRef</code>
-names the key, and the mount is <code>transit</code> unless set with <code>with_mount</code>.</p>
-<p>This page specifies <code>HcVaultTransitProvider</code>. To compare it with the other KMS providers, read
-<a href="../getting-started/choosing.html#kms-providers">Choose a provider and a backend</a>. For the rights the
-applications and the administration need, read <a href="../production/permissions.html">Permissions: applications and
+<p><code>HcVaultTransitProvider</code> encrypts DEKs with a key of the Vault Transit secrets engine.
+<code>HcVaultTransitKeyRef</code> names the key, and the mount is <code>transit</code> unless set with <code>with_mount</code>.</p>
+<p>To compare Vault Transit with the other KMS providers, read <a href="../getting-started/choosing.html#kms-providers">Choose a provider and a
+backend</a>. For the rights the applications and the
+administration need, read <a href="../production/permissions.html">Permissions: applications and
 administration</a>. For rotating the KEK, read <a href="../production/rotation.html">Rotate keys and
 re-encrypt values</a>.</p>
 <pre><code class="language-rust no_run">use kms_aead::backends::AwsLc;
@@ -244,8 +244,8 @@ let provider = HcVaultTransitProvider::with_options(
 <p>The options are:</p>
 <ul>
 <li><code>address</code>: the Vault server, such as <code>https://vault.example.com:8200</code>;</li>
-<li><code>token</code>: sent with every request. Without one the requests carry no token, which is what a
-Vault Agent or Vault Proxy with <code>use_auto_auth_token</code> expects;</li>
+<li><code>token</code>: sent with every request. Without one the requests carry no token, as a Vault Agent or
+Vault Proxy with <code>use_auto_auth_token</code> expects;</li>
 <li><code>namespace</code>: the Vault Enterprise namespace of the mount;</li>
 <li><code>ca_certificate</code>: a PEM file with CA certificates for a server whose certificate comes from a
 private CA. The file adds to the root store and does not replace it, unlike <code>VAULT_CACERT</code> in
@@ -268,13 +268,13 @@ so does the <code>kek_version()</code> of the encrypted DEK an encryption return
 the sweep has reached every value, see
 <a href="../production/reencrypt-deks.html">Re-encrypt DEKs after a KEK rotation</a>,
 disable the old versions by setting <code>min_decryption_version</code> in the key’s configuration to the new
-version: Vault then refuses to decrypt under older versions, with <code>VAULT_STATUS_400</code>, and lowering
+version. Vault then refuses to decrypt under older versions, with <code>VAULT_STATUS_400</code>. Lowering
 it again restores them. Once
 nothing needs them, the backups included, <code>min_available_version</code> and a trim of the key delete the
 older versions for good.</p>
 <h3 id="rolling-back-a-rotation"><a class="header" href="#rolling-back-a-rotation">Rolling back a rotation</a></h3>
 <p>Vault Transit encrypts under the latest version of the key, since the provider names no version in
-its request, and no older version becomes the latest again: a rotation is undone by rotating once
+its request. No older version becomes the latest again, so a rotation is undone by rotating once
 more and sweeping to that third version. Keep the new version enabled until then, since every swept
 value and every value written since the rotation is under it only. See
 <a href="../production/reencrypt-deks.html#rolling-back-a-rotation">Rolling back a rotation</a>.</p>
@@ -288,7 +288,7 @@ producers. It fails with <code>ASYMMETRIC_KEK_PUBLIC_KEY</code> for a key of ano
 key does not list;</li>
 <li>a decryption of a <code>0x02</code> encrypted DEK sends <code>&lt;mount&gt;/decrypt/&lt;key&gt;</code> with the ciphertext
 <code>vault:v&lt;version&gt;:</code> and the standard base64 of the RSA block, <code>padding_scheme</code> <code>oaep</code> and
-<code>hash_algorithm</code> <code>sha2-256</code>. Both are always set and never left to the server’s defaults;</li>
+<code>hash_algorithm</code> <code>sha2-256</code>. The provider always sets both;</li>
 <li>the token of a reader needs <code>update</code> on <code>&lt;mount&gt;/decrypt/&lt;key&gt;</code>, and the administration also
 <code>read</code> on <code>&lt;mount&gt;/keys/&lt;key&gt;</code> or on <code>&lt;mount&gt;/export/public-key/&lt;key&gt;</code>. Nobody needs <code>update</code> on
 <code>&lt;mount&gt;/encrypt/&lt;key&gt;</code>.</li>

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -183,8 +183,7 @@
 HMAC-SHA256 of the value under a beacon key, truncated, stored beside the encrypted field. A
 query calculates the beacon of the value it looks for and matches it by equality. <code>Beacon&lt;T&gt;</code> holds
 the bytes to store, and the beacon key is a 32-byte key encrypted by the KMS, as a DEK is.</p>
-<p>This page specifies beacons: the calls, what a beacon leaks and the bits. To look a user up by an
-encrypted email from start to finish, read <a href="./use-cases/equality-lookups.html">Find a user by an encrypted
+<p>To look a user up by an encrypted email from start to finish, read <a href="./use-cases/equality-lookups.html">Find a user by an encrypted
 email</a> first.</p>
 <pre><code class="language-rust">use kms_aead::backends::Ring;
 use kms_aead::formats::Envelope;
@@ -285,7 +284,7 @@ column then leaks which rows hold equal values as a deterministic column does.</
 </ul>
 <p>An equal beacon never proves an equal value: a lookup always decrypts the rows it found and
 compares the plaintexts. The bits enter the HMAC, so beacons of one value under different bits
-never match: after a change of a column’s bits, its stored beacons match no lookup until a
+never match. After a change of a column’s bits, its stored beacons match no lookup until a
 re-index computes them again. The numbers of the default for a column of 1,000,000 emails are in
 <a href="./use-cases/equality-lookups.html">Find a user by an encrypted email</a>.</p>
 <h2 id="normalisation"><a class="header" href="#normalisation">Normalisation</a></h2>

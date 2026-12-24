@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -181,12 +181,12 @@
                         <h1 id="google-cloud-kms"><a class="header" href="#google-cloud-kms">Google Cloud KMS</a></h1>
 <p>Feature <code>gcp-kms-encryption</code>, or <code>gcp-kms-encryption-webpki</code> for the bundled WebPKI roots, see
 <a href="../features.html">Cargo features</a>.</p>
-<p><code>GcpKmsKeyRef</code> names a CryptoKey by its project, location, key ring and key. The provider encrypts
-under the primary version of the key, and each encrypted DEK records the version that encrypted it,
-so DEKs encrypted before a rotation still decrypt afterwards.</p>
-<p>This page specifies <code>GcpKmsProvider</code>. To compare it with the other KMS providers, read <a href="../getting-started/choosing.html#kms-providers">Choose a
-provider and a backend</a>. For the rights the
-applications and the administration need, read <a href="../production/permissions.html">Permissions: applications and
+<p><code>GcpKmsKeyRef</code> names a CryptoKey by its project, location, key ring and key. <code>GcpKmsProvider</code>
+encrypts under the primary version of the key, and each encrypted DEK records the version that
+encrypted it, so DEKs encrypted before a rotation still decrypt afterwards.</p>
+<p>To compare Google Cloud KMS with the other KMS providers, read <a href="../getting-started/choosing.html#kms-providers">Choose a provider and a
+backend</a>. For the rights the applications and the
+administration need, read <a href="../production/permissions.html">Permissions: applications and
 administration</a>. For rotating the KEK, read <a href="../production/rotation.html">Rotate keys and
 re-encrypt values</a>.</p>
 <pre><code class="language-rust no_run">use kms_aead::backends::AwsLc;
@@ -338,7 +338,8 @@ pre-image as <code>digest.sha256</code> for P-256. Each carries its CRC32C check
 <code>digestCrc32c</code>;</li>
 <li>a response fails with <code>SIGNATURE_ENCODING</code> when <code>verifiedDataCrc32c</code> or <code>verifiedDigestCrc32c</code> is
 false, when <code>signatureCrc32c</code> is missing or does not match the signature, or when the signature
-is not 64 bytes (Ed25519) or strict DER (P-256), which is converted to <code>r || s</code> (the two 32-byte integers of an ECDSA signature, one after the other). A <code>name</code> other
+is not 64 bytes (Ed25519) or strict DER (P-256). A DER signature is converted to <code>r || s</code> (the
+two 32-byte integers of an ECDSA signature, one after the other). A <code>name</code> other
 than the configured version fails with <code>SIGNING_KEY_MISMATCH</code>;</li>
 <li><code>verifying_key</code> sends <code>GetPublicKey</code> and parses <code>pem</code>. A key of another <code>algorithm</code> than the
 configured one fails with <code>SIGNING_ALGORITHM_MISMATCH</code>, and a <code>pem</code> that does not parse with

@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -181,8 +181,7 @@
                         <h1 id="permissions-applications-and-administration"><a class="header" href="#permissions-applications-and-administration">Permissions: applications and administration</a></h1>
 <p>Without a keyring, the principals that write values and the ones that only read them differ in
 their KMS rights, see <a href="#with-kms-aead-alone">With kms-aead alone</a>. A keyring adds an administration side that
-builds with another feature, calls another handle and writes the keyring store, and the sections
-below give each side its checklist and its rights.</p>
+builds with another feature, calls another handle and writes the keyring store.</p>
 <h2 id="two-sides-of-a-keyring"><a class="header" href="#two-sides-of-a-keyring">Two sides of a keyring</a></h2>
 <p>A keyring has two sides, each with its own handle and its own rights:</p>
 <ul>
@@ -221,8 +220,8 @@ application opens it:</p>
 <li>from infrastructure: a job, a CLI or a deployment step, built with the <code>admin</code> feature and run
 with the administrative rights, calls <code>create</code> or <code>open_or_create</code>;</li>
 <li>or from an application that provisions lazily, such as one keyring per tenant on the tenant’s
-first request. Such an application enables <code>admin</code> and is given the administrative rights
-deliberately, and is then trusted as the administration is, see
+first request. Such an application enables <code>admin</code>, is given the administrative rights, and is
+then trusted as the administration is, see
 <a href="../security.html#keyring-limits">Keyring limits</a> and
 <a href="../use-cases/keyring-per-tenant.html#creating-the-keyrings">Creating the keyrings</a>.</li>
 </ul>
@@ -256,9 +255,10 @@ key of the record signer, from its configuration and never from the store, see
 <code>mark_compromised</code>, <code>retire</code>, <code>reinstate</code>, <code>destroy</code> and <code>dangerously_destroy_all_versions</code>),
 <code>dangerously_shred</code>, <code>reencrypt_deks</code> and the keyset exports <code>export_bigquery_keyset</code> and
 <code>export_tink_keyset</code>, see <a href="../keyring/lifecycle.html">Key versions and lifecycle</a>;</li>
-<li>runs in a job or in infrastructure automation, never in a request handler, as the only principal
-with KMS encrypt and decrypt on the KEK, or under an asymmetric KEK decrypt and the read of the
-public key and no encrypt right, and with write access to the keyring store;</li>
+<li>runs in a job or in infrastructure automation, never in a request handler. It is the only
+principal with write access to the keyring store, and the only one with KMS encrypt and decrypt on
+the KEK. Under an asymmetric KEK no principal has the encrypt right, and only the administration
+has both decrypt and the read of the public key;</li>
 <li>holds the record signer where records are signed: a <code>Signer</code> on a KMS signing key, with the right
 to sign and no other principal holding it, passed to <code>create_signed</code>, <code>open_or_create_signed</code> or
 <code>with_record_signer</code>, see <a href="./signed-records.html">Protect the keyring record</a>;</li>
@@ -334,14 +334,14 @@ administration needs the read of the public key beside the applications’ decry
 decrypt.</li>
 </ul>
 <p>The KMS audit log does not show who encrypted a DEK, since the encryption is local, and anyone
-holding the public key can encrypt one: a keyring under an asymmetric KEK runs with
+holding the public key can encrypt one. A keyring under an asymmetric KEK therefore runs with
 <code>RecordSignaturePolicy::Required</code> on every application, see
 <a href="../asymmetric-kek.html#keyrings-under-an-asymmetric-kek">Keyrings under an asymmetric KEK</a>. The
 <code>public_key</code> call of each provider is in <a href="../providers.html#asymmetric-keks">KMS providers</a>.</p>
 <p>The permissions of each store are below.</p>
 <h2 id="store-rights"><a class="header" href="#store-rights">Store rights</a></h2>
-<p>The store’s access control is what the record’s integrity rests on, unless the record is signed:
-only the administration writes the record, and the applications read it and listen to its changes, see above:</p>
+<p>Unless the record is signed, its integrity rests on the store’s access control. Only the
+administration writes the record, and the applications read it and listen to its changes, see above:</p>
 <div class="table-wrapper">
 <table>
 <thead>

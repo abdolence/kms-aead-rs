@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,10 +179,8 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="keyring-records-and-keysets"><a class="header" href="#keyring-records-and-keysets">Keyring records and keysets</a></h1>
-<p>This page has the key ids, the stored record and the encryption markers of kms-aead-keyring, and
-the Tink keysets that carry keys to Tink and BigQuery. Read it to write a keyring store, to
-read a record outside the library, or to query encryption markers. The layouts of every kind of
-value are listed on <a href="../formats.html">Formats</a>.</p>
+<p>kms-aead-keyring keeps one JSON record per keyring in its store, gives each key version a key id,
+and gives the application an encryption marker to store beside the fields it encrypts.</p>
 <h2 id="tink-keysets-and-the-tink-prefix"><a class="header" href="#tink-keysets-and-the-tink-prefix">Tink keysets and the TINK prefix</a></h2>
 <p>Two items describe the TINK-prefixed values:</p>
 <ul>
@@ -388,18 +386,18 @@ the active version, starting at 1 or more and below its end, and within the <cod
 </ul>
 <p>A reader reads past a member it does not know, at any depth, and keeps it in the canonical digest
 that a signature covers. An administrative write refuses a record that holds one, with
-<code>RecordInvalid</code> and the reason <code>UnknownMembers</code>, before it writes anything: the record it writes
+<code>RecordInvalid</code> and the reason <code>UnknownMembers</code>, before it writes anything. The record it writes
 holds only the members its release knows, so the others would be lost, and a signing
 administration would sign what is left. Once a later release writes a member into a record, an
-administrative binary of an earlier release still reads the record and no longer writes it, until
-it moves to that release.</p>
+administrative binary of an earlier release can read the record but not write it, until it moves to
+that release.</p>
 <h2 id="encryption-markers"><a class="header" href="#encryption-markers">Encryption markers</a></h2>
-<p>An encryption marker is the re-encryption epoch of the keyring record a write encrypted a
-record’s fields under, which the application stores beside them:</p>
+<p>A write encrypts a record’s fields under the keyring record it holds. The encryption marker is
+that keyring record’s re-encryption epoch, and the application stores it beside the fields:</p>
 <pre><code class="language-text">[0x01][re-encryption epoch: u32 BE]
 </code></pre>
-<p>5 bytes in all, so that markers compare as their epochs do, and so do their bytes as Firestore,
-PostgreSQL and BigQuery compare them. <code>EncryptionMarker::ENVELOPE</code>, <code>01 00 00 00 00</code>, is epoch 0, the
+<p>5 bytes in all, so that markers compare as their epochs do, also as bytes in Firestore,
+PostgreSQL and BigQuery. <code>EncryptionMarker::ENVELOPE</code>, <code>01 00 00 00 00</code>, is epoch 0, the
 marker of a record of envelope values. <code>EncryptionMarker::try_from</code> fails with
 <code>InvalidEncryptionMarker</code> on bytes of any other length or first byte. Serde stores a marker as bytes,
 an array of numbers in serde_json, and the <code>postgres</code> and <code>sqlx</code> features as <code>BYTEA</code>. See
@@ -407,8 +405,8 @@ an array of numbers in serde_json, and the <code>postgres</code> and <code>sqlx<
 <p>The record’s JSON members for the epoch and the ranges keep the names <code>seal_epoch</code> and
 <code>seal_epochs</code>. <code>KeyVersion::reencrypt_range()</code> returns the markers of a version’s <code>seal_epochs</code> as a
 <code>ReencryptRange</code>: <code>start()</code>, and <code>end()</code>, <code>None</code> while the range is open. A record whose fields were
-encrypted through one <code>Encryptor</code>, and which stores the marker of the encryptor’s record, lies in
-the range of every version its fields are under. See <a href="../production/sweeps.html#records-under-a-version">Records under a
+encrypted through one <code>Encryptor</code>, and which stores the marker of the encryptor’s keyring record,
+is in the range of every version its fields are under. See <a href="../production/sweeps.html#records-under-a-version">Records under a
 version</a> for the query it serves.</p>
 
                     </main>

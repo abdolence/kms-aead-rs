@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,12 +179,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="keyring-stores"><a class="header" href="#keyring-stores">Keyring stores</a></h1>
-<p>This page covers the stores the library provides, what a delete removes from each, and how to
-implement your own. Read it to choose, configure and operate a store; the rights it needs are in
-<a href="../production/permissions.html#store-rights">Store rights</a>.</p>
 <p>A keyring store keeps one record per keyring id, with a compare-and-swap and a delete on each, and
 optionally signals changes to it. A compare-and-swap is a write that succeeds only when the record
-is still at the revision the writer read. The library provides:</p>
+is still at the revision the writer read. The rights a store needs are in <a href="../production/permissions.html#store-rights">Store
+rights</a>. The library provides:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -199,9 +197,6 @@ is still at the revision the writer read. The library provides:</p>
 </tbody>
 </table>
 </div>
-<p>Each production store below has the same sections: its feature and client, its storage layout, its
-setup, how a change reaches the other processes, its rights, backups and deletion, and its caveats
-where it has any.</p>
 <p>Every store keeps the record as the same <a href="../formats/keyring-records.html#keyring-records">JSON document</a>, and every
 read checks it. A store with push makes a change reach the other processes within seconds; without
 push, the record TTL bounds it, see <a href="./record-cache.html">Record cache</a>.</p>
@@ -213,7 +208,7 @@ A backup is also a copy of the record that <code>KeyringAdmin::dangerously_shred
 <p><code>MemoryKeyringStore</code> loses its records when the process exits, and with them the encrypted DEK of
 every version: a value encrypted under a keyring in it, and kept anywhere that outlives the process,
 never decrypts again. Use it for tests, or for values that never outlive the process.</p>
-<p>It lives in <code>kms_aead_keyring::testing</code> for that reason, and is compiled in every build. <code>Clone</code>
+<p>It is in <code>kms_aead_keyring::testing</code> for that reason, and is compiled in every build. <code>Clone</code>
 shares the same records. It keeps each record as its JSON document, as the other stores do, and
 signals a watch on every write. A delete removes the entry.</p>
 <h2 id="firestore"><a class="header" href="#firestore">Firestore</a></h2>
@@ -294,8 +289,8 @@ connector the application chooses. It also enables kms-aead’s <code>postgres</
 <li>the table name is unqualified, so the connection’s <code>search_path</code> selects the schema;</li>
 <li>the <code>revision</code> of a row is the server’s clock in microseconds when the row is created, and the
 larger of that and the previous revision plus one at each write. A row deleted and created again
-therefore never repeats a revision of the id, which a running process that missed the deletion
-would take for an unchanged record.</li>
+therefore never repeats a revision of the id. A running process that missed the deletion would
+take a repeated revision for an unchanged record.</li>
 </ul>
 <h3 id="setup-1"><a class="header" href="#setup-1">Setup</a></h3>
 <p><code>NoTls</code> for a local database:</p>
@@ -487,7 +482,7 @@ of its API is the operator’s to delete:</p>
 </div>
 <p>Point-in-time recovery is Firestore’s retention of every version of a document for up to seven days.
 Soft delete is Cloud Storage’s retention of a deleted object, which can be restored until the
-retention ends. A bucket of keyring records turns soft delete off, or counts the retention into the
+retention ends. Turn soft delete off on a bucket of keyring records, or count the retention into the
 time a shred takes. The WAL is PostgreSQL’s write-ahead log of committed changes.</p>
 <p>A lifecycle rule of the bucket that deletes live objects, such as a Cloud Storage <code>Delete</code> rule on
 age or an S3 expiration of current versions, shreds the keyrings it removes: every running process
@@ -499,8 +494,8 @@ ignore it. The <a href="#s3-compatible-servers">conformance suite</a> checks whe
 <a href="../production/permissions.html#store-rights">Store rights</a>.</p>
 <h2 id="your-own-store"><a class="header" href="#your-own-store">Your own store</a></h2>
 <p><code>KeyringStore</code> is a trait with five methods, <code>load</code>, <code>revalidate</code>, <code>compare_and_swap</code>, <code>delete</code> and
-<code>watch</code>, which returns <code>None</code> for a store without push, a <code>Revision</code> type and a <code>KIND</code>, such as
-<code>StoreKind::Other("spanner")</code>, for spans and errors. When implementing it:</p>
+<code>watch</code>, which returns <code>None</code> for a store without push. It also has a <code>Revision</code> type and a <code>KIND</code>,
+such as <code>StoreKind::Other("spanner")</code>, for spans and errors. When implementing it:</p>
 <ul>
 <li>write each method as an <code>async fn</code> whose future is <code>Send</code>;</li>
 <li>implement <code>delete(id, expected)</code>, which has no default:
@@ -525,8 +520,8 @@ first, since a record gone from the store reads as shredded and no shred deletes
 <code>KeyringRecord::to_json</code>, so the document is the one every store keeps and every read checks it;</li>
 <li>keep every member of the document as written, <code>null</code> ones included. A record’s signature covers
 its canonical digest, and a store that maps the document into fields of its own can drop a
-<code>null</code> member, as firestore-rs does with a JSON <code>null</code>, which makes every signed record it holds
-fail with <code>RecordSignatureInvalid</code>. The conformance check
+<code>null</code> member, as firestore-rs does with a JSON <code>null</code>. Every signed record it holds then fails
+with <code>RecordSignatureInvalid</code>. The conformance check
 <code>a_loaded_record_keeps_the_written_digest</code> holds every store to it, on a create and on an
 update;</li>
 <li>build the <code>Stored</code> that <code>load</code> and <code>revalidate</code> return with <code>Stored::new(record, revision)</code>,

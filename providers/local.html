@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -189,9 +189,9 @@ the backend it is built with. It is for:</p>
 <p>kms-aead builds one only when the application calls one of its constructors; no provider falls
 back to it. Each constructor logs one <code>INFO</code> event naming the KEK id, its versions and where
 each version came from (<code>ephemeral</code>, <code>file</code>, <code>env</code> or <code>secret</code>), never the key.</p>
-<p>This page specifies <code>LocalKmsProvider</code> and the local signing and asymmetric providers. To compare
-them with the cloud KMS providers, read <a href="../getting-started/choosing.html#kms-providers">Choose a provider and a backend</a>.
-To run an application and its tests without a cloud account, read <a href="../getting-started/local-development.html">Develop and test without a
+<p>To compare the local providers, signing and asymmetric ones included, with the cloud KMS providers,
+read <a href="../getting-started/choosing.html#kms-providers">Choose a provider and a backend</a>. To run an
+application and its tests without a cloud account, read <a href="../getting-started/local-development.html">Develop and test without a
 cloud</a>. The first example is in <a href="#tests-and-development">Tests and
 development</a>.</p>
 <h2 id="configuration-authentication-and-permissions"><a class="header" href="#configuration-authentication-and-permissions">Configuration, authentication and permissions</a></h2>
@@ -352,11 +352,11 @@ let provider = LocalKmsProvider::&lt;Ring&gt;::new(
 </span><span class="boring">}</span></code></pre>
 <p>A version that is not in the list fails <code>with_encrypting_version</code> with <code>LOCAL_KEK_VERSIONS</code>.</p>
 <p>Then sweep, see
-<a href="../production/reencrypt-deks.html">Re-encrypt DEKs after a KEK rotation</a>,
-and check with a provider that lists the new version alone, before the deploy that drops the old
-version, so that a DEK the sweep missed fails the check and no read in the application. Dropping
-the old version from the list disables it, and listing it again restores it. Destroying it means
-destroying every copy of its material, backups included.</p>
+<a href="../production/reencrypt-deks.html">Re-encrypt DEKs after a KEK rotation</a>.
+Before the deploy that drops the old version, check with a provider that lists the new version
+alone. A DEK the sweep missed then fails the check, before any read in the application fails on it.
+Dropping the old version from the list disables it, and listing it again restores it. Destroying it
+means destroying every copy of its material, backups included.</p>
 <h3 id="rolling-back-a-rotation"><a class="header" href="#rolling-back-a-rotation">Rolling back a rotation</a></h3>
 <p>Point <code>with_encrypting_version</code> at the old version, and keep the new version in the list: every
 swept value and every value written since the rotation is under the new version only, and dropping

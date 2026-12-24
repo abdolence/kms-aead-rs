@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -185,7 +185,7 @@ with WebCrypto. Beside the signature it offers a MAC, a keyed hash, under a symm
 of a keyring, for integrity inside one trust domain. Signatures are Ed25519 and ECDSA on P-256 with
 SHA-256; MACs are HMAC-SHA256 and HMAC-SHA512. Neither hides the bytes, see
 <a href="./envelope-encryption.html">Envelope encryption</a> for that.</p>
-<p>This page specifies the signing and MAC types and calls. To publish something others verify, read
+<p>To publish something others verify, read
 <a href="./use-cases/publish-verifiable.html">Publish a rate sheet or a release anyone can verify</a>. To detect
 tampering between your own services, read <a href="./use-cases/service-integrity.html">Detect tampering with jobs and rows between your
 services</a>. To protect the keyring record, read <a href="./production/signed-records.html">Protect the
@@ -274,7 +274,7 @@ assert_eq!(verifier.verify(&amp;forged, &amp;signature).unwrap_err().code(), "SI
 <p>A verifier in another language checks the exact bytes that were signed. Publish the payload bytes
 with the signature, as <code>to_payload</code> returned them, rather than rebuilding them from fields: another
 serialiser may order the members or format numbers differently.</p>
-<p>The signing providers sit beside the encryption providers, each in the feature of its KMS and
+<p>The signing providers are separate from the encryption providers, each in the feature of its KMS and
 named by a key reference that names one key version, never “the latest”: <code>GcpKmsSigningProvider</code>,
 <code>AwsKmsSigningProvider</code>, <code>AzureKmsSigningProvider</code>, <code>HcVaultTransitSigningProvider</code> and
 <code>LocalSigningProvider</code>, in every build. The algorithms and the key reference of each are in the
@@ -334,8 +334,8 @@ verifies nothing, whatever the KMS still holds. Keep one set per publisher.</p>
 <li>create the new key version in the KMS, or the new key on AWS KMS, or a new local version;</li>
 <li>add the new signer’s <code>verifying_key()</code> to the published key set beside the current key;</li>
 <li>switch the signers to the new version once the verifiers have refreshed the set;</li>
-<li>keep the old key in the set for as long as its signatures are verified. Removing it revokes every
-signature under it, which is the response to a compromised key.</li>
+<li>keep the old key in the set for as long as its signatures are verified. To respond to a
+compromised key, remove it, which revokes every signature under it.</li>
 </ol>
 <h3 id="key-formats"><a class="header" href="#key-formats">Key formats</a></h3>
 <p>Every loader of a key takes the format of its bytes as an enum from <code>kms_aead::formats</code>, and no
@@ -454,8 +454,8 @@ async function keyIdOf(jwk) {
 <a href="./formats/signatures-and-macs.html#signature-and-mac-test-vectors">Signature and MAC test vectors</a> run against this code in CI.</p>
 <h2 id="macs-in-a-keyring"><a class="header" href="#macs-in-a-keyring">MACs in a keyring</a></h2>
 <p>A keyring holds MAC key versions beside its other versions, under the purpose <code>Mac</code>: HMAC-SHA256
-keys of 32 bytes or HMAC-SHA512 keys of 64 bytes, encrypted by the KEK as every DEK is, with the
-states, staged rotation and compromised flag of the others, see
+keys of 32 bytes or HMAC-SHA512 keys of 64 bytes. The KEK encrypts them as it does every DEK, and
+they have the states, staged rotation and compromised flag of the other versions, see
 <a href="./keyring/lifecycle.html">Key versions and lifecycle</a>. <code>Encryptor::mac</code> computes a <code>Mac&lt;T&gt;</code> under the
 active MAC version and <code>Encryptor::mac_attached</code> a <code>WithMac&lt;T&gt;</code>. <code>Keyring::verify_mac</code> and
 <code>verify_with_mac</code> verify under the version a value names, with the keyring’s compromised-version
@@ -506,8 +506,8 @@ let verified = keyring.verify_with_mac(&amp;with_mac).await?.0;
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <p>A value under a retired version fails with <code>KEY_VERSION_RETIRED</code>, so compute a new MAC over the
-payload under the active version before retiring the old one; sweeps re-encrypt <code>Encrypted</code> fields
-and not MACs. A process on a version that predates MACs refuses a record with a MAC version, so
+payload under the active version before retiring the old one. Sweeps re-encrypt <code>Encrypted</code> fields
+and not MACs. A process on a release that predates MACs refuses a record with a MAC version, so
 upgrade every process that reads the keyring before the first MAC version is created, see <a href="./migrating-from-0.30.html#readers-before-producers">Readers
 before producers</a>. <code>Authenticator</code> computes and
 verifies MACs with a key the caller holds.</p>
@@ -591,7 +591,7 @@ The signed bytes are in <a href="./formats/signatures-and-macs.html#the-signed-k
 closes and stopping signing are in <a href="./production/signed-records.html">Protect the keyring record</a>.</p>
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <ul>
-<li>whoever may sign records may write any record, and a signature proves the record was written by a
+<li>whoever may sign records may write any record. A signature proves the record was written by a
 signer, not that it is the latest: a store writer can restore an older signed record, which
 running processes refuse when it moves a version backwards;</li>
 <li>a signature is valid for as long as its key is in the verifier’s set. There is no expiry and no

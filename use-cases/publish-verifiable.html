@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -185,13 +185,13 @@ private key stays in a KMS. Verifiers need the public key, which the publisher s
 a JSON document that lists public keys. See <a href="../signing.html">Signatures and MACs</a>.</p>
 <h2 id="sign-a-document"><a class="header" href="#sign-a-document">Sign a document</a></h2>
 <p>A bank publishes its exchange rates as a JSON document. The type that holds the document implements
-<code>SignableType</code>, which names its payload type, and is signed as <code>JsonEncoded::new(rates)</code>, which stands
-for the compact JSON of the value. The payload type is signed with the bytes, so a signature over
-the rates never verifies as another kind of document. If anything serialises the JSON again,
-canonicalise it before it is signed: write it in one fixed form, so that every serialiser produces
-the same bytes. To publish large files, sign one document that lists their
-SHA-256 digests instead of each file, and compare the digest of each downloaded file with its entry
-once the document verifies.</p>
+<code>SignableType</code>, which names its payload type. The document is signed as <code>JsonEncoded::new(rates)</code>,
+which stands for the compact JSON of the value. The payload type is signed with the bytes, so a
+signature over the rates never verifies as another kind of document. If anything serialises the JSON
+again, canonicalise it before it is signed: write it in one fixed form, so that every serialiser
+produces the same bytes. To publish large files, sign one document that lists their SHA-256 digests
+instead of each file, and compare the digest of each downloaded file with its entry once the
+document verifies.</p>
 <p>The signing key is a KMS key version that signs, such as a Cloud KMS <code>EC_SIGN_P256_SHA256</code> version.
 Every signing provider is built from a key reference that names one version, see “Signing” on the
 page of <a href="../providers/gcp.html#signing">Google Cloud KMS</a>, <a href="../providers/aws.html#signing">AWS KMS</a>,

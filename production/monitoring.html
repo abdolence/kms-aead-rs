@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,12 +179,11 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="monitoring-and-alerts"><a class="header" href="#monitoring-and-alerts">Monitoring and alerts</a></h1>
-<p>The catalogue of what to alert on in production, then the alerts for the volume of values under a
-key version and for the two rotations.</p>
 <h2 id="what-to-alert-on"><a class="header" href="#what-to-alert-on">What to alert on</a></h2>
-<p>The events are logged through tracing, see <a href="../observability/spans-and-events.html#keyring-events">Keyring events</a>
-and <a href="../observability/spans-and-events.html#events">Events</a>, and the metrics need the <code>opentelemetry</code> feature, see
-<a href="../observability/metrics.html#metrics">Metrics</a>.</p>
+<p>The library’s events are logged through tracing, see
+<a href="../observability/spans-and-events.html#keyring-events">Keyring events</a> and
+<a href="../observability/spans-and-events.html#events">Events</a>, and the metrics need the <code>opentelemetry</code>
+feature, see <a href="../observability/metrics.html#metrics">Metrics</a>.</p>
 <h3 id="the-keyring-record"><a class="header" href="#the-keyring-record">The keyring record</a></h3>
 <div class="table-wrapper">
 <table>
@@ -267,9 +266,9 @@ Tink reader through its own KMS client, see <a href="../keyring/bigquery.html#qu
 <p>With the <code>opentelemetry</code> feature, the keyring records the plaintext size of each value it encrypts
 under each version, see <a href="../observability/metrics.html#metrics">Metrics</a>: the histogram’s count is the
 values, and its sum their bytes. Each process records its own, and the alert sums them across the
-fleet. Here at half of the bounds of a version, 2^32 values (<a href="../security.html#nonces">Nonces</a>) and
-2^38 bytes (<a href="../security.html#data-volume">Data volume</a>), in PromQL over the Prometheus export, with
-the range covering the version’s life:</p>
+fleet. The alerts below fire at half of the bounds of a version, 2^32 values
+(<a href="../security.html#nonces">Nonces</a>) and 2^38 bytes (<a href="../security.html#data-volume">Data volume</a>). They
+are PromQL over the Prometheus export, and their range covers the version’s life:</p>
 <pre><code class="language-promql">sum by (kms_aead_keyring, kms_aead_key_id) (
   increase(kms_aead_plaintext_size_bytes_count{
     kms_aead_mode="keyring", kms_aead_operation="encrypt", kms_aead_purpose="randomized"

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -183,9 +183,9 @@
 <p>Randomised encryption gives a different cipher text every time, even for the same value. A
 deterministic algorithm gives equal cipher texts for equal values under one key and one AAD, so an
 encrypted column can be compared, joined or looked up by equality without decrypting it.</p>
-<p>This page specifies <code>DeterministicCipher</code> and what deterministic encryption leaks. To find a row by
-an encrypted value, read <a href="./use-cases/equality-lookups.html">Find a user by an encrypted email</a> first.
-Under a keyring the same fields are in <a href="./keyring/deterministic.html">Deterministic fields</a>.</p>
+<p>To find a row by an encrypted value, read
+<a href="./use-cases/equality-lookups.html">Find a user by an encrypted email</a> first. Under a keyring the same
+fields are in <a href="./keyring/deterministic.html">Deterministic fields</a>.</p>
 <p>The library provides AES-SIV (RFC 5297) with a 64-byte key, <code>DeterministicAlgorithm::Aes256Siv</code>. Its
 name for <code>FromStr</code> and <code>Display</code> is <code>aes-256-siv</code>. <code>DeterministicCipher</code> takes a backend, as
 <code>AeadCipher</code> does, and draws its keys from the backend’s CSPRNG (cryptographically secure random
@@ -247,9 +247,9 @@ let decrypted: SecretValue = cipher.decrypt(aad, &amp;first, &amp;dek)?;
 assert_eq!(decrypted, SecretValue::from("user@example.com"));
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p>An <code>Encrypted&lt;T, Deterministic&gt;</code> is Tink’s output prefix, which names the key by its <code>KeyId</code>, and then
-the output of RFC 5297, which starts with its synthetic IV: the AES-SIV tag that is derived from the
-plaintext and the AAD, and that makes equal inputs give equal values. The layout is in
+<p>An <code>Encrypted&lt;T, Deterministic&gt;</code> is Tink’s output prefix, which names the key by its <code>KeyId</code>,
+followed by the output of RFC 5297. That output starts with the synthetic IV, the AES-SIV tag. It
+is derived from the plaintext and the AAD, so equal inputs give equal values. The layout is in
 <a href="./formats/values.html#formats-of-encrypted">Formats of <code>Encrypted</code></a>. Tink, Google’s cryptography
 library, and BigQuery read it with a keyset of that key, see <a href="./one-fixed-key.html">One fixed key</a>. Its
 equality compares in constant time, and its <code>Debug</code> prints only the length, since the bytes tell

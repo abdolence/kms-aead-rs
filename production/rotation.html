@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -187,9 +187,8 @@ are re-encrypted by a sweep before the old DEK is retired;</li>
 again under it before the old version is disabled.</li>
 </ul>
 <p>Both run without downtime, since the old key keeps decrypting until one of the last steps
-retires or disables it, and a check runs before that step. This page walks through each rotation
-and links to the procedure of each step. How often to rotate is in
-<a href="#rotation-cadence">Rotation cadence</a>.</p>
+retires or disables it, and a check runs before that step. How often to rotate is in <a href="#rotation-cadence">Rotation
+cadence</a>.</p>
 <h2 id="dek-rotation"><a class="header" href="#dek-rotation">DEK rotation</a></h2>
 <p>On a keyring, a DEK rotation is a new key version of a purpose, staged before it encrypts anything.
 The administrative job runs every call on its <code>KeyringAdmin</code>, and the application runs the sweep,
@@ -307,7 +306,7 @@ that is not re-encrypted keeps working as long as the old KEK versions stay enab
 encrypts a DEK.</p>
 <p>The record keeps the KEK version of each encrypted DEK, as the KMS reported it when it encrypted the
 DEK: <code>KeyVersion::kek_version</code>. <code>reencrypt_deks</code> returns one <code>DekReencryption</code> per version, with the
-KEK version its DEK was under before and the one it is under after the call, and <code>kek_versions_in_use</code>
+KEK version its DEK was under before and the one it is under after the call. <code>kek_versions_in_use</code>
 of the record lists every KEK version the record’s DEKs are under. Before the old KEK version is
 disabled, the record that <code>Keyring::reload</code> returns must list the new version alone, which needs no
 KMS call. Once the old version is disabled, <code>reencrypt_deks</code> runs again: it decrypts every DEK
@@ -376,15 +375,15 @@ registry.admin(disabled, TENANT).await?.reencrypt_deks().await?;
 <p>Under Cloud KMS, a <code>reencrypt_deks</code> that ran before the new primary version had propagated reports
 the old version as the one the DEK is under after the call, and the record keeps listing it: run
 <code>reencrypt_deks</code> again once the rotation has propagated. Under Vault Transit,
-<code>min_decryption_version</code> disables every version below it at once, which is why the check asks for
-the new version alone.</p>
+<code>min_decryption_version</code> disables every version below it at once, so the check asks for the new
+version alone.</p>
 <p>The whole procedure, with the application’s own DEKs and keysets, is in
 <a href="./reencrypt-deks.html">Re-encrypt DEKs after a KEK rotation</a>.</p>
 <h3 id="a-kek-version-the-kms-did-not-report"><a class="header" href="#a-kek-version-the-kms-did-not-report">A KEK version the KMS did not report</a></h3>
-<p>A <code>None</code> among the versions in use stands for the DEKs whose KMS reported no version: every DEK
-under AWS KMS, and under a KMS with versions, a version that is unknown, as with an application’s
-own provider that returns none. A Cloud KMS or Vault Transit response without a key version is
-logged at <code>WARN</code>, see <a href="../observability/spans-and-events.html#events">Events</a>. <code>reencrypt_deks</code> keeps such a DEK at
+<p>A <code>None</code> among the versions in use stands for the DEKs whose KMS reported no version. That is every
+DEK under AWS KMS. Under a KMS with versions it is a DEK whose version is unknown, as with an
+application’s own provider that returns none. A Cloud KMS or Vault Transit response without a key
+version is logged at <code>WARN</code>, see <a href="../observability/spans-and-events.html#events">Events</a>. <code>reencrypt_deks</code> keeps such a DEK at
 <code>None</code>, so the check before the disable never passes. The procedure in
 <a href="./reencrypt-deks.html">Re-encrypt DEKs after a KEK rotation</a>
 then goes from step 2 to step 4, and the check after the disable, step 6, is the only one.</p>
@@ -435,11 +434,12 @@ retired by the steps of
 <a href="./runbook.html#a-dek-of-envelope-values-leaked">A DEK of envelope values leaked</a>, not by a routine
 rotation.</p>
 <h3 id="the-kek"><a class="header" href="#the-kek">The KEK</a></h3>
-<p>The KEK rotates in the KMS, and before the old version is disabled, the DEKs stored in the values
-and apart from them are encrypted again under its new version with <code>reencrypt_encrypted_dek</code>, once
-per distinct encrypted DEK, and the application’s own encrypted keysets through the provider. No
-value is decrypted. The procedure, when the sweep starts, its pacing, the checks and a rollback are
-in <a href="./reencrypt-deks.html">Re-encrypt DEKs after a KEK rotation</a>, and the alerts are those of
+<p>The KEK rotates in the KMS. Before the old version is disabled, the DEKs stored in the values and
+apart from them are encrypted again under its new version with <code>reencrypt_encrypted_dek</code>, once per
+distinct encrypted DEK. The application’s own encrypted keysets are encrypted again through the
+provider, also before the disable. No value is decrypted. The procedure, when the sweep starts, its
+pacing, the checks and a rollback are in
+<a href="./reencrypt-deks.html">Re-encrypt DEKs after a KEK rotation</a>. The alerts are those of
 <a href="./monitoring.html#during-a-kek-rotation">During a KEK rotation</a>, on <code>kms_aead.kms.duration</code>.</p>
 
                     </main>

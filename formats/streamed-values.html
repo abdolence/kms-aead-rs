@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,10 +179,6 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="streamed-values"><a class="header" href="#streamed-values">Streamed values</a></h1>
-<p>This page has the layouts written by the stream encryptors of kms-aead and kms-aead-keyring, and the
-arithmetic of a range read. Read it to parse a streamed value without the library, or to fetch a
-byte range of one from a store. The layouts of every kind of value are listed on
-<a href="../formats.html">Formats</a>.</p>
 <p>A streamed value is a header and chunks. Every length is in bytes and integers are big-endian. The
 prefixed form, the one of <code>AeadCipher::stream_encryptor</code> and of the keyring:</p>
 <pre><code class="language-text">offset          len     field
@@ -254,8 +250,8 @@ n &gt; 2^38            refused
 L = body - 16 × n
 </code></pre>
 <p>A value holds at most 2^38 chunks, 4 PiB less one byte of plaintext. The refusals are
-<code>STREAM_LENGTH</code>. <code>Z</code> is what the store reports: until the final chunk has been decrypted, <code>L</code> is the
-store’s word. A reader that reads the value to its end needs no <code>Z</code>: the bytes after the last full
+<code>STREAM_LENGTH</code>. <code>Z</code> is what the store reports, so until the final chunk has been decrypted, <code>L</code> is
+unauthenticated. A reader that reads the value to its end needs no <code>Z</code>: the bytes after the last full
 chunk are the final chunk, and the rules above hold for the length it read.</p>
 <p>For a plaintext range <code>[a, b)</code> with <code>a &lt;= b &lt;= L</code>, the chunks to decrypt and the bytes to fetch are
 below. A range open at the start has <code>a = 0</code> and one open at the end has <code>b = L</code>, so <code>..</code> is <code>[0, L)</code>:</p>

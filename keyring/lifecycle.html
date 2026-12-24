@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,20 +179,19 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="key-versions-and-lifecycle"><a class="header" href="#key-versions-and-lifecycle">Key versions and lifecycle</a></h1>
-<p>This page covers the keyring record, the states of a key version, staged rotation, compromised
-versions and shredding. Read it before building an administrative job or interpreting a version’s
-state; the step-by-step procedures are in <a href="../production/rotation.html">Rotate keys and re-encrypt values</a>.</p>
+<p>Each key version of a keyring has a state, which the lifecycle calls of the administration change.
+The step-by-step procedures are in <a href="../production/rotation.html">Rotate keys and re-encrypt values</a>.</p>
 <h2 id="the-record"><a class="header" href="#the-record">The record</a></h2>
 <p>A keyring record holds:</p>
 <ul>
 <li>the keyring id, the scope it encrypts for: 1 to 128 ASCII alphanumerics, <code>-</code>, <code>_</code> and <code>.</code>,
-except <code>.</code> and <code>..</code> and ids that start and end with <code>__</code>. Such an id is a Firestore document
-id, a PostgreSQL key, a part of a GCS object name or an S3 object key, and a BigQuery string
-without escaping. It is an identifier, not a secret, and appears in spans and errors;</li>
+except <code>.</code> and <code>..</code> and ids that start and end with <code>__</code>. Such an id is valid as a Firestore
+document id, a PostgreSQL key, a part of a GCS object name or an S3 object key, and a BigQuery
+string without escaping. It is an identifier, not a secret, and appears in spans and errors;</li>
 <li>the KEK of the provider the keyring was created with;</li>
 <li>the algorithms new versions use, one per purpose;</li>
-<li>the re-encryption epoch, which every write that makes a version active moves on by one, and which
-the application stores beside its records as an <code>EncryptionMarker</code>, see
+<li>the re-encryption epoch. Every write that makes a version active moves it on by one, and the
+application stores it beside its records as an <code>EncryptionMarker</code>, see
 <a href="../production/sweeps.html">Sweeps</a>;</li>
 <li>every key version ever created, in creation order, each with its encrypted DEK, its state and,
 once it was active, its re-encryption range: the markers of the records encrypted under it, see
@@ -203,8 +202,8 @@ for the document and the rules every read checks. A record that breaks one fails
 <code>RecordInvalid</code>, naming the rule and never the bytes.</p>
 <p>The <code>kek</code> field is informational: it catches a keyring opened with the wrong provider, with
 <code>KekMismatch</code>, and is no security control, since a writer of the record sets it as freely as any
-other field. What refuses a DEK encrypted under another KEK is the KMS, since every decryption names
-the configured KEK.</p>
+other field. The KMS refuses a DEK encrypted under another KEK, since every decryption names the
+configured KEK.</p>
 <p><code>Keyring::record()</code> returns the cached record, to inspect versions and states, such as
 <code>record.pending(Purpose::Randomized)</code> for the version a rotation staged. An administrative job
 reads it as <code>admin.keyring().record()</code>.</p>
@@ -281,9 +280,9 @@ version, its state and the <code>Transition</code>:</p>
 value. <code>destroy</code> it instead.</li>
 </ul>
 <p>Each call reads the record, applies the change and writes it with a compare-and-swap, a write
-that succeeds only if the record is still at the revision the call read, reading
-again after a conflict up to <code>KeyringOptions::cas_retries</code> times,
-<code>KeyringOptions::DEFAULT_CAS_RETRIES</code> by default, before <code>RecordConflict</code>.</p>
+that succeeds only if the record is still at the revision the call read. After a
+conflict the call reads again, up to <code>KeyringOptions::cas_retries</code> times
+(<code>KeyringOptions::DEFAULT_CAS_RETRIES</code> by default), and then fails with <code>RecordConflict</code>.</p>
 <p>States move forward only: nothing returns to <code>Pending</code>, and <code>Pending</code> moves only to <code>Active</code> or
 <code>Destroyed</code>. A running process refuses a record that moves a version or the re-encryption epoch
 backwards, see <a href="./record-cache.html#when-the-store-fails-or-misbehaves">Record cache</a>.</p>
@@ -307,15 +306,15 @@ that it fails with <code>PromotionTooEarly</code>, whose <code>remaining</code> 
 that long and call it again. The guard covers healthy processes only. <code>promote_now</code> skips it, for a
 fleet known to have refreshed since the rotation, such as one restarted since, and for a
 compromise that cannot wait.</p>
-<p>The guard waits the <code>record_ttl</code> of the registry the <code>KeyringAdmin</code> was opened from. Nothing in the
-record carries the TTL the other processes run with, so the administrative job’s registry needs
+<p>The guard waits the <code>record_ttl</code> of the registry the <code>KeyringAdmin</code> was opened from. The record does
+not hold the TTL the other processes run with, so the administrative job’s registry needs
 the longest <code>record_ttl</code> in the fleet. The guard also compares this host’s clock with the
 <code>staged_at()</code> the staging host’s clock wrote, and a skew between the two clocks shortens or
 lengthens the wait by as much.</p>
 <p>An instance that has not seen the version when it reads a value under it treats the key id as
 unknown and reloads its record once, at most once per <code>reload_min_interval</code>. When the store
 answers, the read succeeds after the reload; when it does not, the read fails with
-<code>KeyVersionUnknown</code>. The wait before <code>promote</code> is what keeps that path rare.</p>
+<code>KeyVersionUnknown</code>. The wait before <code>promote</code> keeps that path rare.</p>
 <pre><code class="language-rust">use std::sync::Arc;
 
 use kms_aead::backends::Ring;
@@ -370,20 +369,21 @@ stays pending, to be promoted or destroyed as planned.</p>
 <p>The replacement needs a new DEK encrypted. When the KMS cannot encrypt it, in an outage or without
 the encrypt right, the flag is written alone, a <code>WARN</code> is logged, and the call returns <code>Ok(None)</code>:
 the purpose then has no active version, and <code>encrypt</code> fails with <code>NoActiveVersion</code> until a version
-is promoted. Once the KMS answers, <code>rotate</code> and <code>promote_now</code> restore one, or <code>promote_now</code> on the
-pending version if the purpose has one: <code>promote</code> would refuse with <code>PromotionTooEarly</code> for up to
-<code>record_ttl</code> from the staging. A compromised flag is never held back by the KMS.</p>
+is promoted. Once the KMS answers, <code>rotate</code> and <code>promote_now</code> restore one. If the purpose has a
+pending version, call <code>promote_now</code> on it instead. In both cases <code>promote</code> would refuse with
+<code>PromotionTooEarly</code> for up to <code>record_ttl</code> from the staging. A compromised flag is never held back
+by the KMS.</p>
 <p><code>destroy</code> and <code>dangerously_destroy_all_versions</code> remove encrypted DEKs from this record only. A
 backup of the record still holds them, and a keyset exported while the version decrypted holds its
 key under the same KEK. The KMS decrypts both as long as the KEK version that encrypted them exists,
 see
 <a href="../use-cases/erase-a-tenant.html#what-survives-a-shred">What survives a shred</a>.</p>
 <h2 id="shredding-a-keyring"><a class="header" href="#shredding-a-keyring">Shredding a keyring</a></h2>
-<p><code>dangerously_shred()</code> is the call for a keyring whose values must become unreadable under a KEK that
-other keyrings share. It destroys every version in one write, as <code>dangerously_destroy_all_versions</code>
-does, signed as every lifecycle write is, then deletes the record from the store at the revision
-that write left. The rules of the two steps, the retry of a shred that failed, and the copies a
-store keeps beyond its API are in <a href="../use-cases/erase-a-tenant.html#shredding-a-tenant-with-dangerously_shred">Shredding a tenant with
+<p><code>dangerously_shred()</code> is the call for a keyring whose KEK other keyrings share, when its values must
+become unreadable. It destroys every version in one write, as <code>dangerously_destroy_all_versions</code>
+does, then deletes the record from the store at the revision that write left. The destroying write
+follows the record-signing rules of every lifecycle write. The rules of the two steps, the retry of
+a shred that failed, and the copies a store keeps beyond its API are in <a href="../use-cases/erase-a-tenant.html#shredding-a-tenant-with-dangerously_shred">Shredding a tenant with
 <code>dangerously_shred()</code></a>.</p>
 <pre><code class="language-rust no_run">use kms_aead::backends::Ring;
 use kms_aead::providers::{LocalKekId, LocalKmsProvider};

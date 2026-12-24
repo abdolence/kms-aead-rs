@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -218,7 +218,7 @@ a KEK per scope, see <a href="./keyring-per-tenant.html">Give each customer of a
 destroys every version of the keyring in one write, as <code>dangerously_destroy_all_versions</code> does,
 then deletes the record from the store with every earlier version of it the store keeps. The
 keyring encrypts and decrypts nothing from then on, except through a stream encryptor or decryptor
-already made, see below, and the id is free for a new keyring.</p>
+already made, see below. The id is free for a new keyring.</p>
 <ul>
 <li>the write is signed as every lifecycle write is: an administration without a record signer is
 refused with <code>RecordSignerMissing</code> over a signed record, and a signing one with <code>RecordUnsigned</code>

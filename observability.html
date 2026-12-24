@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -180,9 +180,7 @@
                     <main>
                         <h1 id="observability"><a class="header" href="#observability">Observability</a></h1>
 <p>kms-aead and kms-aead-keyring report what they do through
-<a href="https://github.com/tokio-rs/tracing">tracing</a> spans and events, and through OpenTelemetry metrics.
-This page lists the two pages that hold them and states what neither ever logs; read it before you
-enable the spans in a pipeline that other people can read:</p>
+<a href="https://github.com/tokio-rs/tracing">tracing</a> spans and events, and through OpenTelemetry metrics:</p>
 <ul>
 <li><a href="./observability/spans-and-events.html">Spans and events</a>: one <code>DEBUG</code> span for every envelope call,
 KMS call and keyring call, with the fields of each; the events both crates log; how to show the
@@ -191,6 +189,8 @@ spans and export them as OpenTelemetry traces; and the event of a JSON value tha
 feature, the views that leave out the smallest and the largest plaintext size and that limit the
 number of series, and the Prometheus names.</li>
 </ul>
+<p>Check <a href="#what-is-never-logged">what is never logged</a> before you enable the spans in a pipeline that
+other people can read.</p>
 <h2 id="what-is-never-logged"><a class="header" href="#what-is-never-logged">What is never logged</a></h2>
 <p>No span field or event carries:</p>
 <ul>
@@ -204,18 +204,18 @@ apart.</li>
 <p>The <code>kms_aead.plaintext.size</code> histogram is the exception: it adds up plaintext lengths. A keyring or
 an envelope that encrypts one value per export interval gives that value’s length to whoever reads
 the metrics. The SDK also keeps the smallest and the largest value of each series, under cumulative
-temporality since the process started, and OTLP exports them: the exact length of the shortest and
-the longest value per keyring and version, at any traffic. A Prometheus exporter exports neither.
-The OpenTelemetry API gives kms-aead’s instrument no setting to leave them out, so the view in
-<a href="./observability/metrics.html#metrics">Metrics</a> turns them off with <code>record_min_max: false</code>. Treat
-the histogram like the values themselves where traffic is low, and everywhere without that view.</p>
+temporality since the process started, and OTLP exports them. The metrics therefore hold the exact
+length of the shortest and the longest value per keyring and version, at any traffic. A Prometheus
+exporter exports neither. The OpenTelemetry API gives kms-aead’s instrument no setting to leave them
+out, so the view in <a href="./observability/metrics.html#metrics">Metrics</a> turns them off with
+<code>record_min_max: false</code>. Treat the histogram like the values themselves where traffic is low, and
+everywhere without that view.</p>
 <p>The <a href="./observability/spans-and-events.html#json-that-does-not-decode"><code>kms_aead::json</code> event</a> is the
-other exception, under a policy that opts in: its outline then carries the length of the values and
-keys of the JSON that did not decode, <a href="https://docs.rs/kms-aead/latest/kms_aead/redaction/trait.JsonRedaction.html#associatedconstant.SIZES">which gives away a hidden
-boolean</a>,
-and the values the policy reveals. The default policy carries neither, but every policy shows serde_json’s message for
-a syntax error, which is fixed text and can state a property of a hidden value, such as
-<code>number out of range</code>.</p>
+other exception, under a policy that opts in. Its outline then carries the values the policy reveals
+and the length of the values and keys of the JSON that did not decode, <a href="https://docs.rs/kms-aead/latest/kms_aead/redaction/trait.JsonRedaction.html#associatedconstant.SIZES">which gives away a hidden
+boolean</a>.
+The default policy carries neither, but every policy shows serde_json’s message for a syntax error,
+which is fixed text and can state a property of a hidden value, such as <code>number out of range</code>.</p>
 <p>Key identifiers are recorded: KEK names, key versions and local KEK ids. A KEK name identifies the
 project, the location and the key, and a per-tenant KEK name carries the tenant id, so treat the
 <code>key</code> field accordingly in a trace pipeline.</p>

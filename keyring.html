@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -182,8 +182,6 @@
 <p>The <code>kms-aead-keyring</code> crate encrypts fields of application records under a keyring: the record
 of one scope’s key versions, such as a tenant’s, kept in a keyring store. Each key version is a
 data encryption key (DEK) encrypted by a KEK in the KMS, with a lifecycle state.</p>
-<p>This page covers what a keyring is, how the registry opens one and hands out handles, and how it
-shuts down. Read it before the pages below, which hold one topic each.</p>
 <p>Compared to an envelope, a keyring value carries a 4-byte key id instead of its encrypted DEK:</p>
 <ul>
 <li>no KMS encryption on write, and one KMS decryption per key version per DEK cache TTL, on write
@@ -196,7 +194,7 @@ that uses the keyring;</li>
 <li>beacons, blind indexes that a data store matches by equality beside randomised fields;</li>
 <li>values in Tink’s wire format, which Tink and BigQuery read too.</li>
 </ul>
-<p>The price is one more piece of infrastructure, the keyring store, which holds one small JSON
+<p>A keyring needs one more piece of infrastructure, the keyring store, which holds one small JSON
 document per keyring. See <a href="./intro.html#choosing-a-mode">Choosing a mode</a> for the comparison with
 the envelope modes of kms-aead.</p>
 <h2 id="pages-in-this-section"><a class="header" href="#pages-in-this-section">Pages in this section</a></h2>
@@ -256,17 +254,14 @@ and each call takes the provider, so that the handles are <code>Keyring&lt;S, P,
 <p>A <code>Keyring</code> and a <code>KeyringAdmin</code> of one keyring in one registry share its cached record and its
 watch, so a write through the <code>KeyringAdmin</code> is seen by every <code>Keyring</code> at once.
 <code>KeyringAdmin::keyring()</code> returns the <code>Keyring</code> it holds, for <code>id</code>, <code>record</code>, <code>reload</code>, encryption
-and sweeps inside an administrative job. The example in
-<a href="./getting-started.html#with-a-keyring">With a keyring</a> takes its <code>Keyring</code> there too, since the
-ephemeral local KEK has no second copy to <code>open</code> the keyring with: <code>LocalKmsProvider</code> is not
-<code>Clone</code>.</p>
+and sweeps inside an administrative job.</p>
 <p><code>Keyring::encryptor</code> takes the cached record, and the <code>Encryptor</code> encrypts under that record’s
 active versions; <code>decrypt</code> uses the version the value names. A write takes one encryptor and
 encrypts every encrypted field of the record through it, so that the encryption marker it stores
 beside them names the versions they are under, see <a href="./production/sweeps.html#the-encryption-marker">The encryption
-marker</a>. Neither calls the store while the cached
-record is fresh, nor the KMS while the version’s DEK is in the DEK cache, see <a href="./keyring/record-cache.html">Record
-cache</a>.</p>
+marker</a>. Neither operation calls the
+store while the cached record is fresh, nor the KMS while the version’s DEK is in the DEK cache, see
+<a href="./keyring/record-cache.html">Record cache</a>.</p>
 <h2 id="shutdown"><a class="header" href="#shutdown">Shutdown</a></h2>
 <p>A keyring stays open until the registry shuts down. Where the store has push, the registry follows
 the change signals of each open keyring with a task on the current tokio runtime.

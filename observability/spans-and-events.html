@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,14 +179,12 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="spans-and-events"><a class="header" href="#spans-and-events">Spans and events</a></h1>
-<p>This page has the spans and events of kms-aead and kms-aead-keyring, and the fields of each span.
-Read it to filter the library’s logs, to build traces, or to find the log line behind an alert. What
-they never carry is on <a href="../observability.html#what-is-never-logged">Observability</a>.</p>
 <h2 id="spans"><a class="header" href="#spans">Spans</a></h2>
 <p>The library uses <a href="https://github.com/tokio-rs/tracing">tracing</a>. Every envelope call and every KMS
-call opens one span at the <code>DEBUG</code> level, and the spans carry what a call used besides how long it
-took: the mode, the algorithm and backend, whether the DEK came from the cache, the KMS key and its
-version, and the error code.</p>
+call opens one span at the <code>DEBUG</code> level. Besides the duration, the span carries what the call
+used: the mode, the algorithm and backend, whether the DEK came from the cache, the KMS key and its
+version, and the error code. What spans and events never carry is on
+<a href="../observability.html#what-is-never-logged">Observability</a>.</p>
 <p>The spans are:</p>
 <div class="table-wrapper">
 <table>
@@ -431,7 +429,7 @@ KEK</a>;</li>
 <li><code>WARN</code>: a failed revalidation, “The keyring record could not be revalidated; the cached record
 stays in use”. The process misses every change until the store answers again, so alert on it;</li>
 <li><code>WARN</code>: “The keyring store no longer holds the keyring record; every version is destroyed in this
-process”, when a read finds the record gone: the process then holds the record with every
+process”, when a read finds the record gone. The process then holds the record with every
 version destroyed and stops revalidating the keyring, see
 <a href="../keyring/record-cache.html#a-record-gone-from-the-store">A record gone from the store</a>. It is an
 <code>INFO</code>, “The keyring store no longer holds the keyring record of a shredded keyring; every
@@ -452,15 +450,15 @@ opened with no tokio runtime to follow the store’s signals;</li>
 count of open keyrings, and a <code>shutdown</code> whose timeout aborted the tasks still running, with
 their count;</li>
 <li><code>WARN</code>: a record a sweep could not re-encrypt, with the <code>Display</code> of the application’s candidate
-in <code>record</code> and of its error in <code>error</code>. Both are the application’s own text, so it keeps
-values, secrets and personal data out of them. A record id is often an entity id, so the
+in <code>record</code> and of its error in <code>error</code>. Both are the application’s own text, so the application
+has to keep values, secrets and personal data out of them. A record id is often an entity id, so the
 sweep’s log is an administrative log;</li>
 <li><code>WARN</code>: a candidate the sweep’s stream returned as an error, with the <code>Display</code> of the error in
 <code>error</code>;</li>
-<li><code>WARN</code>: a batch of <code>sweep::reencrypt_records_batched</code> whose re-encryption failed as a whole, with its number of
-candidates in <code>candidates</code> and the <code>Display</code> of the error in <code>error</code>, and a batch that returned
-a different number of outcomes from it was given candidates, with both counts in <code>candidates</code> and
-<code>outcomes</code>;</li>
+<li><code>WARN</code>: a batch of <code>sweep::reencrypt_records_batched</code> whose re-encryption failed as a whole, with
+its number of candidates in <code>candidates</code> and the <code>Display</code> of the error in <code>error</code>;</li>
+<li><code>WARN</code>: a batch of the same call that returned more or fewer outcomes than it was given
+candidates, with both counts in <code>candidates</code> and <code>outcomes</code>;</li>
 <li><code>DEBUG</code>: a rate-limited reload for an unknown key id, and a compare-and-swap conflict that is
 retried.</li>
 </ul>

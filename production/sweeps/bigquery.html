@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-add654e4.js"></script>
@@ -227,7 +227,8 @@ epoch’s marker, and the rows it re-encrypts stay in the next sweep’s query, 
 keyset after the promotion. The export is a <code>KeyringAdmin</code> call of the administrative job.</p>
 <p>The statement re-encrypts every encrypted field of the row, since the marker it writes covers all of
 them. Fields of several purposes are encrypted under one <code>Readable</code> keyset each, and the statement
-stamps the marker only when their <code>encryption_marker()</code> is the same; otherwise it exports them again.
+stamps the marker only when their <code>encryption_marker()</code> is the same. Otherwise the keysets are
+exported again.
 A row with a beacon, which SQL does not compute, goes through the Rust path below.</p>
 <p>Of the five properties of <a href="../sweeps.html#sweeps-by-store">Sweeps by store</a>, the SQL path holds
 these:</p>

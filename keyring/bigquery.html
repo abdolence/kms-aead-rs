@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -181,9 +181,7 @@
                         <h1 id="bigquery-and-tink-interop"><a class="header" href="#bigquery-and-tink-interop">BigQuery and Tink interop</a></h1>
 <p>Keyring values are in Tink’s wire format, so Tink and BigQuery’s AEAD functions read the values the
 keyring writes, and the keyring reads theirs, given the same keys under the same key ids.</p>
-<p>This page is the keyring reference for <code>Interop::BigQuery</code>, <code>Interop::Tink</code> and the keyset exports:
-the wire format, the interop checks and the contract of the export calls. For an end-to-end
-walkthrough with the queries and a Tink reader, read
+<p>For an end-to-end walkthrough with the queries and a Tink reader, read
 <a href="../use-cases/bigquery-and-tink.html">Decrypt columns in BigQuery SQL or with Tink</a>.</p>
 <h2 id="wire-format"><a class="header" href="#wire-format">Wire format</a></h2>
 <p>Every value starts with Tink’s 5-byte TINK prefix, a version byte <code>0x01</code> and the key id, followed
@@ -221,9 +219,9 @@ decrypts with Cloud KMS only. A field BigQuery also decrypts is declared with
 </ul>
 <p>The check runs on an encryptor’s <code>encrypt</code> and <code>encrypt_deterministic</code>, before encrypting, and fails
 with <code>KeyringError::Interop</code> naming the first requirement broken. Values already written always
-decrypt: only encrypting checks. So a <code>change_algorithm</code> away from AES-256-GCM, or a keyring on
-another KMS, fails the next write of the field instead of silently writing values BigQuery cannot
-read.</p>
+decrypt, since only encryption is checked. So a <code>change_algorithm</code> away from AES-256-GCM, or a
+keyring on another KMS, fails the next write of the field instead of writing a value BigQuery
+cannot read.</p>
 <pre><code class="language-rust">use kms_aead::backends::Ring;
 use kms_aead::providers::{LocalKekId, LocalKmsProvider};
 use kms_aead::KmsAeadResult;
@@ -304,8 +302,9 @@ kms-aead’s GCP provider.</p>
 Cloud KMS key. <code>KeyringAdmin::export_bigquery_keyset</code> builds that keyset from the keyring’s
 versions, on a keyring whose provider is <code>GcpKmsProvider</code>, under the <code>bigquery-export</code> feature,
 which implies <code>admin</code>. The bytes it returns are the Cloud KMS ciphertext of Tink’s serialised
-<code>Keyset</code> message, encrypted with no associated data, without the <code>EncryptedKeyset</code> message Tink’s
-own keyset readers take, see <a href="#exporting-a-keyset-to-tink">Exporting a keyset to Tink</a>:</p>
+<code>Keyset</code> message, encrypted with no associated data. They are not wrapped in the <code>EncryptedKeyset</code>
+message that Tink’s own keyset readers take, see
+<a href="#exporting-a-keyset-to-tink">Exporting a keyset to Tink</a>:</p>
 <pre><code class="language-rust no_run">use kms_aead::backends::Ring;
 use kms_aead::providers::{GcpKmsKeyRef, GcpKmsProvider};
 use kms_aead_keyring::testing::MemoryKeyringStore;
@@ -371,10 +370,10 @@ read is checked as a revalidation is: a stored record that moves a version backw
 export with <code>RecordRegressed</code>, and a missing one with <code>RecordMissing</code>.</p>
 <p>A keyset is a copy of the record at the time of the export. A <code>Readable</code> keyset exported while a
 version is pending already holds it, so the order of a rotation is: <code>rotate</code>, export the
-<code>Readable</code> keysets again, wait, <code>promote</code>. Values encrypted under the new version then read in
-BigQuery from the first one. After <code>mark_compromised</code>, whose replacement is active at once, the
-replacement’s values do not read, and the compromised version stays in a keyset exported before
-it, until the keyset is exported again.</p>
+<code>Readable</code> keysets again, wait, <code>promote</code>. BigQuery then reads values encrypted under the new
+version from the first one. <code>mark_compromised</code> makes its replacement active at once. Until the
+keyset is exported again, the replacement’s values do not read, and a keyset exported before the
+call still holds the compromised version.</p>
 <p>A KEK rotation changes no key inside a keyset and leaves the keyset under the KEK version that
 encrypted it at the export, so <code>KEYS.KEYSET_CHAIN</code> fails once that version is disabled. Export
 every keyset again after <code>reencrypt_deks</code>, once the new primary version has propagated, and replace
@@ -402,9 +401,9 @@ decrypt on it. The export is a <code>KeyringAdmin</code> call, see
 <li>a value whose key id is not in the keyset fails to decrypt, and reads as <code>NULL</code> under
 <code>SAFE.AEAD.DECRYPT_STRING</code>;</li>
 <li>the keyset is encrypted with no associated data, since <code>KEYS.KEYSET_CHAIN</code> decrypts with none.
-What the KMS decrypts from it is a serialised Tink keyset, which is no serialised Tink key, so
-copied into a record as a version’s encrypted DEK it decrypts nothing and fails with
-<code>INVALID_KEY_FORMAT</code>;</li>
+The KMS decrypts the encrypted keyset to a serialised Tink keyset, which is no serialised Tink
+key. An encrypted keyset copied into a record as a version’s encrypted DEK therefore decrypts
+nothing and fails with <code>INVALID_KEY_FORMAT</code>;</li>
 <li>the export decrypts each selected version through the provider and never through the DEK cache,
 so the keys stay in the process for the call only. Its span records <code>dek_cache</code> as <code>bypassed</code>.</li>
 </ul>

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -179,13 +179,11 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="crypto-backends"><a class="header" href="#crypto-backends">Crypto backends</a></h1>
-<p>This page specifies the crypto backends: the libraries that run the AEAD algorithms, the algorithms
-each one has, and the calls that need no KMS. To pick one for a build, FIPS included, read
-<a href="./getting-started/choosing.html#crypto-backends">Choose a provider and a backend</a> first.</p>
-<p>The AEAD algorithms run on a crypto library that a feature compiles in. Each backend feature adds
-a type to <code>kms_aead::backends</code>, and <code>AeadCipher</code>, <code>DeterministicCipher</code>, <code>KmsAeadEnvelope</code> and
-<code>LocalKmsProvider</code> take that type as their backend type parameter <code>B</code>. A build may enable any
-number of backends, and there is no default one.</p>
+<p>The AEAD algorithms run on a crypto library that a feature compiles in. Each backend feature adds a
+type to <code>kms_aead::backends</code>, and <code>AeadCipher</code>, <code>DeterministicCipher</code>, <code>KmsAeadEnvelope</code> and
+<code>LocalKmsProvider</code> take that type as their backend type parameter <code>B</code>. A build may enable any number
+of backends, and there is no default one. To pick one for a build, FIPS included, read <a href="./getting-started/choosing.html#crypto-backends">Choose a
+provider and a backend</a>.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -202,12 +200,12 @@ number of backends, and there is no default one.</p>
 <p>There is no default because Cargo unifies features: a default chosen by features would change
 for every crate in a build when one crate enables another backend.</p>
 <h2 id="code-generic-over-the-backend"><a class="header" href="#code-generic-over-the-backend">Code generic over the backend</a></h2>
-<p>The backend types implement <code>AeadBackend</code>, a sealed trait in <code>kms_aead::backends</code>. Its items are
-the constant <code>NAME</code>, the backend’s name in spans and logs: <code>ring</code>, <code>aws-lc</code> or <code>rustcrypto</code>, and
-<code>generate_random_bytes</code>. <code>AeadBackend</code> names the crypto engine for every primitive the library runs
-on it: the AEAD algorithms, the beacon HMAC, the RSA operations of asymmetric KEKs and the signature
-verification. Code that works with any backend bounds its type parameter with <code>AeadBackend</code> and
-nothing else:</p>
+<p>The backend types implement <code>AeadBackend</code>, a sealed trait in <code>kms_aead::backends</code>. It has two
+items: the constant <code>NAME</code>, which is the backend’s name in spans and logs (<code>ring</code>, <code>aws-lc</code> or
+<code>rustcrypto</code>), and <code>generate_random_bytes</code>. <code>AeadBackend</code> names the crypto engine for every
+primitive the library runs on it: the AEAD algorithms, the beacon HMAC, the RSA operations of
+asymmetric KEKs and the signature verification. Code that works with any backend bounds its type
+parameter with <code>AeadBackend</code> and nothing else:</p>
 <pre><code class="language-rust">use kms_aead::backends::{AeadBackend, Ring};
 use kms_aead::providers::{LocalKekId, LocalKmsProvider};
 use kms_aead::{KmsAeadEnvelope, KmsAeadResult};
@@ -340,13 +338,13 @@ algorithm for FIPS deployments. AES-SIV, the deterministic algorithm, is not FIP
 <p>aws-lc-rs copies the key into an AEAD context that AWS-LC allocates with its own allocator, which
 overwrites every allocation with zeros before freeing it. The expanded key schedule does not stay
 in freed memory after a call, as long as the application leaves AWS-LC’s allocator in place. The
-record keys AES-256-GCM-SIV derives for each call live on the stack, and AWS-LC does not clear
+record keys AES-256-GCM-SIV derives for each call are on the stack, and AWS-LC does not clear
 them.</p>
 <h2 id="rustcrypto"><a class="header" href="#rustcrypto">RustCrypto</a></h2>
 <p>Every algorithm, in pure Rust, with <code>getrandom</code> as the CSPRNG. It needs no C compiler. The
-feature turns on the crates’ <code>zeroize</code> features, so their key objects, and the Poly1305 and
-POLYVAL keys (the authentication keys of ChaCha20-Poly1305 and AES-256-GCM-SIV) each call
-derives, are zeroised when dropped.</p>
+feature turns on the crates’ <code>zeroize</code> features, so their key objects are zeroised when dropped,
+and so are the Poly1305 and POLYVAL keys that each call derives (the authentication keys of
+ChaCha20-Poly1305 and AES-256-GCM-SIV).</p>
 <p>The feature adds the <a href="https://crates.io/crates/rsa"><code>rsa</code></a> crate for RSA-OAEP. Its private-key
 operation runs only in a <code>LocalAsymmetricKmsProvider</code> on RustCrypto. Encrypting with the public key
 is a public-key operation with no private key to leak, and a cloud reader runs no RSA. Every

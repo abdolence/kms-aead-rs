@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -351,9 +351,9 @@ store-less envelope, one with a <code>DekReusePolicy</code>, encrypts many objec
 form.</p>
 <h2 id="what-to-watch-for"><a class="header" href="#what-to-watch-for">What to watch for</a></h2>
 <ul>
-<li>The stored length a range is planned with is the object store’s word until the final chunk has
-been decrypted. A store that cuts an object inside a chunk and reports the shorter size passes
-every range that stays clear of the cut. Read the final chunk through <code>plan_final_chunk_read</code>
+<li>The stored length a range is planned with is only what the object store reports until the final
+chunk has been decrypted. A store that cuts an object inside a chunk and reports the shorter size
+passes every range that stays clear of the cut. Read the final chunk through <code>plan_final_chunk_read</code>
 once per object before the first range. A zip reader that counts from the end of the archive
 needs it first;</li>
 <li>make one decryptor per request, in an <code>Arc</code>: its methods take <code>&amp;self</code>. Do not cache it across

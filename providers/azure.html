@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -181,12 +181,13 @@
                         <h1 id="azure-key-vault"><a class="header" href="#azure-key-vault">Azure Key Vault</a></h1>
 <p>Feature <code>azure-kms-encryption</code>, or one of the TLS variants in
 <a href="../features.html">Cargo features</a>.</p>
-<p><code>AzureKmsKeyRef</code> names the key by the vault URL and the key name. Without a key version, the
-latest version encrypts new DEKs. Each encrypted DEK records the version that encrypted it, and the
-decryption uses that version, so DEKs encrypted before a rotation still decrypt afterwards.</p>
-<p>This page specifies <code>AzureKmsProvider</code>. To compare it with the other KMS providers, read <a href="../getting-started/choosing.html#kms-providers">Choose a
-provider and a backend</a>. For the rights the
-applications and the administration need, read <a href="../production/permissions.html">Permissions: applications and
+<p><code>AzureKmsProvider</code> encrypts DEKs with a key in Azure Key Vault. <code>AzureKmsKeyRef</code> names the key by
+the vault URL and the key name. Without a key version, the latest version encrypts new DEKs. Each
+encrypted DEK records the version that encrypted it, and the decryption uses that version, so DEKs
+encrypted before a rotation still decrypt afterwards.</p>
+<p>To compare Azure Key Vault with the other KMS providers, read <a href="../getting-started/choosing.html#kms-providers">Choose a provider and a
+backend</a>. For the rights the applications and the
+administration need, read <a href="../production/permissions.html">Permissions: applications and
 administration</a>. For rotating the KEK, read <a href="../production/rotation.html">Rotate keys and
 re-encrypt values</a>.</p>
 <p>The provider takes any Azure credential, for example one from <code>azure_identity</code>:</p>
@@ -271,7 +272,7 @@ disabled rather than destroyed.</p>
 <p>Key Vault decrypts only with the key version that encrypted, so the provider’s encrypted DEK carries
 it before Key Vault’s encrypted DEK, in the library’s own layout, see
 <a href="../formats/values.html#encrypted-deks">Encrypted DEKs</a>. No Tink client exists for Azure, so Tink
-does not read the values of this provider, and the plaintext Key Vault encrypts is the raw DEK of
+does not read the values of this provider. The plaintext Key Vault encrypts is the raw DEK of
 16, 32 or 64 bytes, rather than the DEK as Tink serialises it. Every algorithm takes it, <code>Aes256KeyWrap</code>
 too, which takes only multiples of 8 bytes. Store the encrypted DEK as it is, see
 <a href="../envelope-encryption.html#storing-encrypted-deks">Envelope encryption</a>.</p>
@@ -282,7 +283,7 @@ unreadable until it is enabled again. See
 <a href="../production/reencrypt-deks.html#rolling-back-a-rotation">Rolling back a rotation</a>.</p>
 <h2 id="asymmetric-keks"><a class="header" href="#asymmetric-keks">Asymmetric KEKs</a></h2>
 <p>An RSA key of 2048, 3072 or 4096 bits, <code>RSA</code> or <code>RSA-HSM</code>, is an asymmetric KEK, see <a href="../asymmetric-kek.html">Asymmetric
-KEKs</a>. The provider encrypts with it through <code>wrapKey</code>; a <code>0x02</code> encrypted
+KEKs</a>. The provider encrypts with it through <code>wrapKey</code>. A <code>0x02</code> encrypted
 DEK moves the encryption into the producer, and the provider decrypts through <code>unwrapKey</code>:</p>
 <ul>
 <li><code>AzureKmsProvider::public_key(None)</code> sends <code>GetKey</code> for the latest version, or

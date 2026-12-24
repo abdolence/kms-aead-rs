@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "../searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -179,18 +179,16 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="metrics"><a class="header" href="#metrics">Metrics</a></h1>
-<p>This page covers the OpenTelemetry instruments of both crates, their attributes and the views that
-bound their cost. Read it when you build dashboards or alerts on the library’s metrics.</p>
 <p>With the <code>opentelemetry</code> feature, kms-aead records OpenTelemetry metrics for every envelope call
 and KMS request. kms-aead-keyring’s <code>opentelemetry</code> feature turns it on, and the keyring records
 into the same instruments, with its own attributes. Both depend on the <code>opentelemetry</code> API crate
 only (no SDK): the application installs the SDK and an exporter, such as OTLP with
 <code>opentelemetry-otlp</code> or Prometheus with <code>opentelemetry-prometheus</code>. Without the feature neither
 crate depends on OpenTelemetry.</p>
-<p>The instruments come from the global meter provider, with an instrumentation scope named after
-kms-aead and its version, the first time either crate records, and stay bound to it for the life
-of the process. Install the provider before the first KMS, envelope or keyring call,
-otherwise the instruments record nothing:</p>
+<p>The instruments are created from the global meter provider the first time either crate records, and
+stay bound to it for the life of the process. Their instrumentation scope is named after kms-aead
+and its version. Install the provider before the first KMS, envelope or keyring call, otherwise the
+instruments record nothing:</p>
 <pre><code class="language-rust">use opentelemetry::Key;
 use opentelemetry_sdk::metrics::exporter::PushMetricExporter;
 use opentelemetry_sdk::metrics::{Aggregation, Instrument, SdkMeterProvider, Stream};
@@ -298,7 +296,8 @@ Signatures and MACs record no value either. A keyring’s MAC calls add no keyri
 own: the <code>Authenticator</code> they run records each one;</li>
 <li><code>kms_aead.kms.duration</code> covers the request to the KMS only, as the span’s <code>response_time</code> does.
 <code>encrypt_dek_with_public_key</code> is an encryption with the public key of an asymmetric KEK, which is a
-local operation and no KMS request, so that the duration tells the two apart.
+local operation rather than a KMS request. Its own operation name keeps its durations apart from
+those of KMS requests.
 <code>kms_aead.provider</code> is the span’s <code>provider</code>. The KEK name is left out;</li>
 <li><code>kms_aead.store.duration</code> covers every read of a keyring record, with the <code>store</code> and <code>reason</code>
 of the <code>Keyring load</code> span;</li>
@@ -324,15 +323,14 @@ the values and bytes under one keyring version, see
 With a keyring per tenant, that is a series per tenant and version. Under cumulative temporality,
 the default, the SDK keeps a series until the process restarts, also once its version is no longer
 used. The SDK keeps a limited number of attribute sets per instrument, 2000 by default, and records
-every further one into one series with the attribute <code>otel.metric.overflow</code>, with no error: an
-alert per version stops counting the versions past the limit. Check the limit of your SDK version,
-and raise it with
-<code>Stream::builder().with_cardinality_limit</code> in a view where the keyrings and their versions come near
-it. Key ids are numbered per keyring, so the plaintext size keeps
-<code>kms_aead.keyring</code>: without it, version 1 of every keyring would add up to one series. The
-duration histograms do not need it, and with their buckets they cost the most series, so the view
-above drops it from them. The view’s <code>with_allowed_attribute_keys</code> needs the SDK’s
-<code>spec_unstable_metrics_views</code> feature.</p>
+every further one into one series with the attribute <code>otel.metric.overflow</code>, with no error. An
+alert per version then stops counting the versions past the limit. Check the limit of your SDK
+version, and raise it with <code>Stream::builder().with_cardinality_limit</code> in a view where the keyrings
+and their versions come near it. Key ids are numbered per keyring, so the plaintext size keeps
+<code>kms_aead.keyring</code>: without it, version 1 of every keyring would add up to one series. The duration
+histograms do not need it, and with their buckets they cost the most series, so the view above drops
+it from them. The view’s <code>with_allowed_attribute_keys</code> needs the SDK’s <code>spec_unstable_metrics_views</code>
+feature.</p>
 
                     </main>
 

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba61ccb5.js";
+            window.path_to_searchindex_js = "searchindex-b839047b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -186,9 +186,10 @@ it does not know in advance, holding one chunk in memory. A reader decrypts any 
 fetching only the chunks that cover it.</p>
 <p>Streaming fits files, uploads, backups and other objects in a store that serves <code>Range</code> requests.
 Fields of a record are <code>Encrypted</code> values, see <a href="./stored-values.html">Stored values</a>.</p>
-<p>This page specifies the streaming calls. To store uploads and serve byte ranges of them, read
+<p>To store uploads and serve byte ranges of them, read
 <a href="./use-cases/large-files.html">Store customer uploads and serve byte ranges</a> first. To encrypt an HTTP
-body as it streams, read <a href="./use-cases/encrypted-http-streams.html">Send a large export over HTTP, encrypted</a>.</p>
+body as it streams, read
+<a href="./use-cases/encrypted-http-streams.html">Send a large export over HTTP, encrypted</a>.</p>
 <p>The value comes in three forms, which differ in the bytes in front of the Cobblestone message. That
 message is the salt, the key commitment and the chunks that every form shares, in the chunked
 encryption format that C2SP specifies, see <a href="#format">Format</a>.</p>
@@ -260,11 +261,11 @@ let response: Vec&lt;Bytes&gt; = DecryptingStream::new(Arc::new(decryptor), afte
 <span class="boring">assert_eq!(response.concat(), b"a request body");
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p>A caller that holds the whole stored value from its first byte, such as a download, does not split
-the header off: <code>KmsAeadEnvelope</code> and <code>Keyring</code> have <code>decrypting_stream</code> and <code>decrypting_reader</code>,
-which read the header from the front of the source, make the decryptor and return the stream or the
-reader positioned at the first chunk, see <a href="#with-an-envelope">With an envelope</a> and
-<a href="#with-a-keyring">With a keyring</a>.</p>
+<p>A caller that holds the whole stored value from its first byte, as a download does, does not have
+to split the header off. <code>KmsAeadEnvelope</code> and <code>Keyring</code> have <code>decrypting_stream</code> and
+<code>decrypting_reader</code>, which read the header from the front of the source and make the decryptor. Each
+returns the stream or the reader positioned at the first chunk, see
+<a href="#with-an-envelope">With an envelope</a> and <a href="#with-a-keyring">With a keyring</a>.</p>
 <p>Full example available
 <a href="https://github.com/abdolence/kms-aead-rs/blob/master/examples/stream_body.rs">here</a>.</p>
 <h2 id="the-tokio-adapters"><a class="header" href="#the-tokio-adapters">The tokio adapters</a></h2>
@@ -338,11 +339,11 @@ fetches it again. Do not cache the decryptor across requests: it decrypts until 
 <code>encrypt</code> does, and writes one of two forms:</p>
 <ul>
 <li><code>stream_encryptor</code> writes the envelope form, one object that holds everything a reader needs. A
-reader learns the header’s length from its first 4 bytes, the length <code>w</code> of the encrypted DEK,
-and every chunk sits <code>4 + w</code> bytes after its place in the bare form. A KEK rotation rewrites
-every object;</li>
+reader learns the header’s length from its first 4 bytes, which hold the length <code>w</code> of the
+encrypted DEK, and every chunk is <code>4 + w</code> bytes after its place in the bare form. A KEK rotation
+rewrites every object;</li>
 <li><code>stream_encryptor_bare</code> writes the bare form and returns the encrypted DEK, which the application
-stores beside the object, such as in its metadata or its database row. The chunks sit at fixed
+stores beside the object, such as in its metadata or its database row. The chunks are at fixed
 offsets, and a KEK rotation re-encrypts the stored DEKs with <code>reencrypt_encrypted_dek</code> and leaves
 the objects as they are.</li>
 </ul>
@@ -406,8 +407,8 @@ range from both forms available
 <code>decrypting_reader</code>, which read the header from the front of the source. The first two
 return the same <code>StreamEncryptor</code> and <code>StreamDecryptor</code>, in the prefixed form, under the active
 version for a write and under the version the header names for a read. The keyring applies its
-lifecycle states and its <code>compromised_reads</code> policy as <code>decrypt</code> does, and a <code>FieldAad</code> that carries
-an <code>Interop</code> is refused, since neither Tink nor BigQuery reads a streamed value.</p>
+lifecycle states and its <code>compromised_reads</code> policy as <code>decrypt</code> does. A <code>FieldAad</code> that carries an
+<code>Interop</code> is refused, since neither Tink nor BigQuery reads a streamed value.</p>
 <p>The lifecycle states and the policy apply when the decryptor is made. A decryptor holds the key
 derived for its value, never the DEK, and keeps decrypting after the version is retired, destroyed
 or flagged compromised, and after a shred of the keyring, until it is dropped. Make it per request,
@@ -533,20 +534,21 @@ let plaintext: Vec&lt;u8&gt; = decryptor.decrypt_chunk_read(&amp;plan, &amp;stor
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <p>Be aware of these when serving streamed values:</p>
 <ul>
-<li>the stored length a ranged read plans with is the store’s word until the final chunk has been
-decrypted. A store that cuts an object inside a chunk and reports the shorter size passes the
-length rules and every range that stays clear of the cut chunk. A range counted from the end of
-the value needs the final chunk first. Read the final chunk through <code>plan_final_chunk_read</code> once
-per object before the first range, or keep the length and a hash of the plaintext in a record
-you trust and compare the end of the final chunk’s <code>plaintext()</code> with it;</li>
+<li>the stored length a ranged read plans with comes from the store, and is not authenticated until
+the final chunk has been decrypted. A store that cuts an object inside a chunk and reports the
+shorter size passes the length rules and every range that stays clear of the cut chunk. A range
+counted from the end of the value needs the final chunk first. Read the final chunk through
+<code>plan_final_chunk_read</code> once per object before the first range, or keep the length and a hash of
+the plaintext in a record you trust and compare the end of the final chunk’s <code>plaintext()</code> with
+it;</li>
 <li><code>DecryptingReader</code>, <code>DecryptingStream</code> and <code>decrypt_stream</code> yield the plaintext of a chunk as soon
 as the chunk is authentic, so a value cut or modified further on has already given its earlier
 bytes out when the error comes. Write to a place you can discard. A reader stopped before its clean end has
 authenticated the chunks it yielded and nothing of the length;</li>
 <li>the same three read their source to its end and decrypt the final chunk only then. Bytes after
 the value make its final chunk fail with <code>DECRYPT</code>, so a value inside a longer source goes
-through a source cut to its length, such as tokio’s <code>AsyncReadExt::take</code>, and a source that
-stays open after the value holds its final chunk back;</li>
+through a source cut to its length, such as tokio’s <code>AsyncReadExt::take</code>. A source that stays
+open after the value holds its final chunk back;</li>
 <li>an <code>EncryptingWriter</code> dropped before its shutdown leaves a value that no reader decrypts whole;</li>
 <li>a decryptor keeps the key derived for its value until it is dropped, and decrypts with it after
 a shred, a destroy or a compromised flag of its version. A decryptor cached across requests
@@ -563,7 +565,7 @@ or MAC. Origin or integrity that a party without the DEK can check is a detached
 or <code>Mac&lt;T&gt;</code> over a digest of the plaintext, see
 <a href="./signing.html">Signatures and MACs</a>;</li>
 <li>one DEK is an AES-256-GCM key for randomised values and the key of HMAC-SHA-512 for streamed
-values. A deployment that wants one key per primitive keeps a keyring for streamed values apart
+values. A deployment that needs one key per primitive keeps a keyring for streamed values apart
 from the keyring of its fields;</li>
 <li>a sweep re-encrypts a streamed value whole: decrypt it under the version it names and encrypt it
 again under the active one. The library has no helper for that.</li>
@@ -572,8 +574,8 @@ again under the active one. The library has no helper for that.</li>
 <h2 id="format"><a class="header" href="#format">Format</a></h2>
 <p>A streamed value is one message of <a href="https://c2sp.org/chunked-encryption">C2SP chunked encryption</a>,
 Cobblestone-256: keys derived with HKDF-SHA-512 (the key derivation function built on HMAC) and
-chunks of AES-256-GCM. C2SP is the Community Cryptography Specification Project, a home for small
-specifications that come with test vectors. The prefixed form puts Tink’s output prefix in front
+chunks of AES-256-GCM. C2SP is the Community Cryptography Specification Project, which publishes
+small specifications with test vectors. The prefixed form puts Tink’s output prefix in front
 and the envelope form the encrypted DEK, so an implementation of Cobblestone-256, such as the
 <a href="https://cryptography.io/en/latest/cobblestone/"><code>cryptography.cobblestone</code></a> module of
 pyca/cryptography, decrypts a value from the offset where the Cobblestone message starts, with the
