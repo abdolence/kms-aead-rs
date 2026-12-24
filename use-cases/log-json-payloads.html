@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -248,8 +248,8 @@ not JSON: base64-like text
 <ul>
 <li>Log the category from <code>error.classify()</code>, and not the message of <code>serde_json::Error</code>, which for a
 value of the wrong type can quote the input;</li>
-<li>revealed values go to the log whenever the JSON fails to parse. Reveal codes and identifiers, never
-personal data;</li>
+<li>revealed values go to the log whenever the JSON fails to parse. Reveal codes and identifiers. Never
+reveal personal data;</li>
 <li><code>SIZES</code> has a cost: a length gives away a hidden boolean, since <code>true</code> and <code>false</code> differ in
 length, and it narrows a short string down. Leave it off for any payload where that matters;</li>
 <li>an outline is bounded in length and depth, see the limits in

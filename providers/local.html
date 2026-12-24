@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -186,9 +186,9 @@ the backend it is built with. It is for:</p>
 <li>development and tests without a cloud KMS;</li>
 <li>single-host installs where the operator protects the KEK.</li>
 </ul>
-<p>kms-aead builds one only when the application calls one of its constructors; no provider falls
-back to it. Each constructor logs one <code>INFO</code> event naming the KEK id, its versions and where
-each version came from (<code>ephemeral</code>, <code>file</code>, <code>env</code> or <code>secret</code>), never the key.</p>
+<p>kms-aead builds one only when the application calls one of its constructors; no provider falls back
+to it. Each constructor logs one <code>INFO</code> event naming the KEK id, its versions and where each version
+came from (<code>ephemeral</code>, <code>file</code>, <code>env</code> or <code>secret</code>). The key itself is never logged.</p>
 <p>To compare the local providers, signing and asymmetric ones included, with the cloud KMS providers,
 read <a href="../getting-started/choosing.html#kms-providers">Choose a provider and a backend</a>. To run an
 application and its tests without a cloud account, read <a href="../getting-started/local-development.html">Develop and test without a
@@ -244,8 +244,9 @@ let kek = LocalKek::from_secret(
 <span class="boring">let _ = kek;
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p>Errors name the file or the variable, never its content. For the format an older release assumed
-in each loader, see <a href="../migrating-from-0.30.html#loading-a-local-kek">Loading a local KEK</a>.</p>
+<p>Errors name the file or the variable. They never include its content. For the format an older
+release assumed in each loader, see
+<a href="../migrating-from-0.30.html#loading-a-local-kek">Loading a local KEK</a>.</p>
 <h3 id="tests-and-development"><a class="header" href="#tests-and-development">Tests and development</a></h3>
 <p>An ephemeral provider has one random version-1 KEK that lives as long as the provider, so the
 DEKs it encrypts cannot be decrypted once the process exits. It suits tests:</p>
@@ -381,7 +382,7 @@ let provider = LocalAsymmetricKmsProvider::&lt;AwsLc&gt;::new(
 // The public half of the encrypting version, for the producers
 let public_key = provider.public_key(None)?;</code></pre>
 <ul>
-<li>the KEK id names one KEK, symmetric or asymmetric, never both, and the version list, the
+<li>the KEK id names one KEK, either symmetric or asymmetric, and the version list, the
 encrypting version and the rotation work as for the symmetric KEK;</li>
 <li>an encrypted DEK is the <code>0x02</code> layout with the KEK id and the decimal version. A decryption fails
 with <code>ASYMMETRIC_ENCRYPTED_DEK_FORMAT</code>, <code>LOCAL_KEK_ID_MISMATCH</code>, <code>LOCAL_KEK_UNKNOWN_VERSION</code> or

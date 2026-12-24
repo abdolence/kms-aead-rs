@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-add654e4.js"></script>
@@ -397,7 +397,7 @@ where
 flight, which BigQuery’s limit on concurrent DML per table sets low. The five properties hold per
 batch: a row that a concurrent writer changed fails the <code>ON</code> condition and stays in the query for
 the next run;</li>
-<li>a <code>MERGE</code> returns a count, not the rows it changed, so a batch with one such row counts all its
+<li>a <code>MERGE</code> returns only the number of rows it changed, so a batch with one such row counts all its
 rows as <code>Skipped</code>, the ones it wrote included. Its re-encryptions from a compromised version then
 drop out of <code>SweepReport::reencrypted_from_compromised</code>, although they went through the trust
 decision in <a href="../sweeps.html#the-trust-of-re-encrypted-values">The trust of re-encrypted values</a>, so

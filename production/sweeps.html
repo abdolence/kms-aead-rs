@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -180,12 +180,13 @@
                     <main>
                         <h1 id="sweeps"><a class="header" href="#sweeps">Sweeps</a></h1>
 <p>A sweep re-encrypts stored values under the active versions: after a rotation, to retire the old
-version, after a compromise, and to migrate envelope values. It is a job the application runs, a
-CLI or a Kubernetes Job, never a task inside the library: only the application knows its tables,
-its queries and its write rules. The job runs on a schedule, and again until its <code>SweepReport</code>
-shows nothing scanned. A run that stops part-way or fails on some records needs no checkpoint: the
-next run’s marker query returns exactly the records it did not write. Retiring the old version is
-a separate step of the administrative job, see <a href="#retiring-the-old-version">Retiring the old version</a>.</p>
+version, after a compromise, and to migrate envelope values. It is a job the application runs, a CLI
+or a Kubernetes Job. The library runs no sweep task of its own, since only the application knows its
+tables, its queries and its write rules. The job runs on a schedule, and again until its
+<code>SweepReport</code> shows nothing scanned. A run that stops part-way or fails on some records needs no
+checkpoint: the next run’s marker query returns exactly the records it did not write. Retiring the
+old version is a separate step of the administrative job, see
+<a href="#retiring-the-old-version">Retiring the old version</a>.</p>
 <p>The mechanism is the same for every store. Each store has a page with its schema, its queries and
 an example, see <a href="#sweeps-by-store">Sweeps by store</a>. The rotation procedure that calls a sweep is
 <a href="./rotation.html">Rotate keys and re-encrypt values</a>.</p>
@@ -562,7 +563,7 @@ that changed in between is <code>Skipped</code>. The application’s own write r
 the active versions anyway;</li>
 <li><code>concurrency</code> bounds the batches in flight, and with them the load on both the store and the
 KMS. The DEK cache keeps each version’s key, so a sweep makes one KMS decrypt per key version
-and cache TTL, never one per record. The keys of a compromised version are the exception: they are decrypted
+and cache TTL. The keys of a compromised version are the exception: they are decrypted
 for every value and never cached;</li>
 <li>each write stores the marker of the encryptor that re-encrypted the record, so the record lies in
 the range of every version it is under;</li>

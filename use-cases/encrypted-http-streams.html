@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -245,7 +245,7 @@ async fn export_orders(
 <p>The route is <code>get(export_orders)</code>, with the envelope in an <code>Arc</code> as the router’s state.
 <code>EncryptingStream</code> takes its source as a <code>Stream</code> of <code>Result&lt;Bytes, _&gt;</code> whose error converts into
 a boxed error, and <code>Body::from_stream</code> takes the encrypted chunks the same way, so no error is
-mapped by hand. An error in the items ends the body with an error, never with a clean end.</p>
+mapped by hand. An error in the items ends the body with an error.</p>
 <h2 id="the-client"><a class="header" href="#the-client">The client</a></h2>
 <p>reqwest-streams decodes a <code>reqwest::Response</code>, so the decrypted bytes are wrapped in one. The
 decoder reads the body only, in the format the client asks for. The source of <code>decrypting_stream</code> is

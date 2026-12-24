@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -338,8 +338,8 @@ that holds <code>/</code> is encoded by the application first, with percent-enco
 the AAD of one row. <code>from_static</code> checks a kind or field name at compile time when it
 initialises a constant.</p>
 <p>So a value decrypts only in its own row and field. A value copied into another row fails with
-<code>KeyringError::KmsAead</code> with code <code>DECRYPT</code>. And since the AAD names the logical place, not the
-physical one, a value moves between tables and data stores without being encrypted again.</p>
+<code>KeyringError::KmsAead</code> with code <code>DECRYPT</code>. And since the AAD names the logical place of a
+value, the value moves between tables and data stores without being encrypted again.</p>
 <p>An <code>EntityId</code> can be personal data, so no span, event or error of the crate carries it.</p>
 <p>Deterministic fields have an AAD without the entity id, see
 <a href="./deterministic.html#aad">Deterministic fields</a>, and beacons a context without it, see
@@ -361,7 +361,7 @@ separate type, with no entity id and no constructor from arbitrary bytes, see
 <code>&lt;kind&gt;/&lt;id&gt;/&lt;field&gt;</code> is this crate’s convention, which <code>CONCAT('user/', u.id, '/email')</code>
 rebuilds; BigQuery itself prescribes no format;</li>
 <li>Tink: Tink takes any AAD bytes. The requirements of a Tink field are on the algorithm and the
-KEK, not on the AAD;</li>
+KEK;</li>
 <li>the interop requirement: a <code>FieldAad</code> carries the <code>Interop</code> of its <code>FieldSpec</code>, so encrypting
 checks the field’s requirements whichever way the AAD was built. Free bytes would name no field
 and skip that check.</li>

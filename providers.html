@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b839047b.js";
+            window.path_to_searchindex_js = "searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -337,8 +337,8 @@ and <code>generate_key_material</code> as <code>async fn</code>, whose futures m
 key across every KMS instance it may address. A wrapper returns the inner provider’s <code>kek()</code>;</li>
 <li>names that KEK to the KMS on every decryption;</li>
 <li>adds to the encrypted DEK that <code>encrypt_data_encryption_key</code> returns, with <code>with_kek_version</code>,
-the KEK version the KMS’s response names, never the one it expects, and none when the response
-names none;</li>
+the KEK version the KMS’s response names, and none when the response names none. It never fills
+in the version it expects;</li>
 <li>returns <code>true</code> from <code>encrypts_with_public_key()</code> when it encrypts DEKs with the public half of a
 key pair, so that a keyring refuses the BigQuery and Tink exports its KEK cannot serve. The method
 has a default of <code>false</code>;</li>

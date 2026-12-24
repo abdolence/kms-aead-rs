@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -294,9 +294,9 @@ shred logs nothing and sets no field;</li>
 <code>KeyVersionDestroyed</code>, and <code>reload</code> with <code>RecordMissing</code>.</li>
 </ul>
 <p>The registry’s next <code>open</code> of the id reads the store again. It fails with <code>RecordMissing</code>, or takes
-a record created since. Handles opened before stay on the destroyed record and never read the store
-again, not even for an administrative call: <code>dangerously_shred()</code> repeated on one returns <code>Ok</code>, and
-every other call <code>RecordMissing</code>.</p>
+a record created since. Handles opened before stay on the destroyed record, and no call on them
+reads the store again, an administrative one included: <code>dangerously_shred()</code> repeated on one returns
+<code>Ok</code>, and every other call <code>RecordMissing</code>.</p>
 <p>The process sees the deletion as late as any other change, see
 <a href="#how-late-a-change-is-seen">how late a change is seen</a>: within <code>reload_min_interval</code> of the
 signal with push, and without push at the next call once the cached record is older than
@@ -306,7 +306,7 @@ signal with push, and without push at the next call once the cached record is ol
 the next record under the id must be signed if the deleted one was, and must not revive a version
 the deleted record holds destroyed. A keyring created again has other versions and opens; a copy
 of the record from before the deletion fails with <code>RecordRegressed</code>, so a record restored after an
-accidental deletion is taken by a new process, not by the one that took the deletion. See
+accidental deletion is taken by a new process. The process that took the deletion refuses it. See
 <a href="../signing.html#signing-the-keyring-record">Signing the keyring record</a>. The deletion is what
 <code>KeyringAdmin::dangerously_shred()</code> ends with, see
 <a href="../use-cases/erase-a-tenant.html#shredding-a-tenant-with-dangerously_shred">Shredding a tenant with <code>dangerously_shred()</code></a>, and a deletion by anyone else
@@ -316,8 +316,8 @@ has the same effect on the process.</p>
 retired, destroyed or newly compromised, and the old bytes of a re-encrypted one.
 <code>mark_compromised</code> evicts the key from its own process before it returns. A record gone from the
 store evicts every key of the keyring, and no key of another keyring.</p>
-<p>A stream decryptor holds the key derived for its value, never the DEK, until it is dropped. Taking
-a record that destroys its version, or flags it compromised, does not stop it, see
+<p>A stream decryptor never holds the DEK. It holds the key derived for its value until it is
+dropped. Taking a record that destroys its version, or flags it compromised, does not stop it, see
 <a href="../streaming.html#limits">Streaming encryption</a>.</p>
 <p>The DEK cache drops expired keys only when it is called. A process that can sit idle while it holds
 keys calls <code>keyring.dek_cache().purge_expired()</code> on a timer of its own, so the cache’s TTL bounds

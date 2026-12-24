@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -395,9 +395,9 @@ application. A sweep over the quota fails with the KMS’s error, such as <code>
 and so do the application’s own calls meanwhile.</p>
 <h2 id="the-check"><a class="header" href="#the-check">The check</a></h2>
 <p>Once the old version is disabled, the KMS refuses every DEK still under it, so the check decrypts
-each distinct encrypted DEK through the provider, never through the DEK cache, which would serve a
-missed DEK from memory. It needs no AAD and decrypts no value, and it runs online, under every
-provider. Any error counts as a missed DEK:</p>
+each distinct encrypted DEK through the provider. The check bypasses the DEK cache, which would
+serve a missed DEK from memory. It needs no AAD and decrypts no value, and it runs online, under
+every provider. Any error counts as a missed DEK:</p>
 <pre><code class="language-rust">use std::collections::HashSet;
 
 use kms_aead::backends::AeadBackend;

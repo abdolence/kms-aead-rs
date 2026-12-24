@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b839047b.js";
+            window.path_to_searchindex_js = "searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -195,7 +195,7 @@ gone, replaced by inherent methods;</li>
 <li><a href="#your-own-provider">the provider trait</a> is renamed and loses <code>#[async_trait]</code>;</li>
 <li><a href="#errors">the errors</a> gain variants, change codes and lose the <code>From</code> conversions of SDK errors;</li>
 <li><a href="#aws-kms-decryption-names-the-key">AWS KMS decryption</a> names the configured key;</li>
-<li><a href="#default-algorithm">the default algorithm</a> is AES-256-GCM, not ChaCha20-Poly1305;</li>
+<li><a href="#default-algorithm">the default algorithm</a> changes from ChaCha20-Poly1305 to AES-256-GCM;</li>
 <li><a href="#old-values">values written by 0.29 and earlier</a> read only with <code>legacy-formats</code>, up to 0.33.</li>
 </ul>
 <p>0.30 also adds features that 0.29 had no counterpart for, so nothing below maps to them:</p>
@@ -238,7 +238,7 @@ backend</a>.</p>
 </thead>
 <tbody>
 <tr><td><code>KmsAeadRingEnvelopeEncryption&lt;P&gt;</code></td><td><code>KmsAeadEnvelope&lt;P, Ring&gt;</code>, with the backend as a type parameter</td></tr>
-<tr><td><code>KmsAeadRingEnvelopeEncryption::new(provider).await?</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::new(provider)?</code>, not <code>async</code>, on AES-256-GCM rather than ChaCha20-Poly1305, see <a href="#default-algorithm">Default algorithm</a></td></tr>
+<tr><td><code>KmsAeadRingEnvelopeEncryption::new(provider).await?</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::new(provider)?</code>, which is not <code>async</code> and uses AES-256-GCM rather than ChaCha20-Poly1305, see <a href="#default-algorithm">Default algorithm</a></td></tr>
 <tr><td><code>KmsAeadRingEnvelopeEncryption::with_algorithm(provider, &amp;ring::aead::AES_256_GCM)</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::with_options(provider, KmsAeadEnvelopeOptions::new().with_algorithm(AeadAlgorithm::Aes256Gcm))</code></td></tr>
 <tr><td><code>with_options</code>, <code>with_algorithm_options</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::with_options(provider, options)</code></td></tr>
 <tr><td><code>KmsAeadRingEnvelopeEncryptionOptions</code></td><td><code>KmsAeadEnvelopeOptions</code></td></tr>

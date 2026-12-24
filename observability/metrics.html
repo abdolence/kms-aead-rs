@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -283,12 +283,13 @@ absent where it is unknown: on a re-encryption, in which the algorithm plays no 
 which runs under every version, and on a keyring call that fails before it finds its version. A keyring’s
 deterministic call has <code>kms_aead.backend</code> <code>rustcrypto</code>, since AES-SIV runs on RustCrypto
 whatever the keyring’s backend;</li>
-<li>a keyring call is recorded once, with <code>kms_aead.mode</code> <code>keyring</code>: it runs kms-aead’s ciphers, never
-its envelope, see the table of values above. <code>encrypt</code> is an encryptor’s <code>encrypt</code> and <code>encrypt_deterministic</code>, <code>decrypt</code> is
-<code>decrypt</code>, <code>decrypt_with_trust</code> and their deterministic pair, <code>reencrypt</code> is <code>reencrypt</code> and
-<code>reencrypt_deterministic</code>, which also record the <code>decrypt</code> and <code>encrypt</code> they make, <code>beacon</code> is an
-encryptor’s <code>beacon</code>, and <code>probe</code> is <code>beacon_probes</code> and <code>deterministic_probes</code>.
-<code>decrypt_envelope_for_migration</code> is a <code>decrypt</code> with no <code>kms_aead.purpose</code>. <code>kms_aead.key_id</code> is
+<li>a keyring call is recorded once, with <code>kms_aead.mode</code> <code>keyring</code>: it runs kms-aead’s ciphers
+without going through its envelope, see the table of values above. <code>encrypt</code> is an encryptor’s
+<code>encrypt</code> and <code>encrypt_deterministic</code>, <code>decrypt</code> is <code>decrypt</code>, <code>decrypt_with_trust</code> and their
+deterministic pair, <code>reencrypt</code> is <code>reencrypt</code> and <code>reencrypt_deterministic</code>, which also record
+the <code>decrypt</code> and <code>encrypt</code> they make, <code>beacon</code> is an encryptor’s <code>beacon</code>, and <code>probe</code> is
+<code>beacon_probes</code> and <code>deterministic_probes</code>. <code>decrypt_envelope_for_migration</code> is a <code>decrypt</code> with
+no <code>kms_aead.purpose</code>. <code>kms_aead.key_id</code> is
 the version’s key id, as a number;</li>
 <li>probes and beacons record no value. A probe is never stored, and a beacon is an HMAC-SHA256
 output: HMAC takes no nonce, and its bound as a PRF is far beyond the values one key can encrypt.
@@ -311,7 +312,7 @@ signature, by code in <code>error.type</code>: <code>RECORD_UNSIGNED</code>, <co
 <code>RECORD_SIGNATURE_REMOVED</code>. It is the metric of the <code>ERROR</code> event for a record refused by record verification, see
 <a href="./spans-and-events.html#keyring-events">Keyring events</a>.</li>
 </ul>
-<p>No attribute names a DEK, so the envelope’s values are recorded per algorithm, not per key. A
+<p>No attribute names a DEK, so the envelope’s values are recorded per algorithm. A
 store-less envelope needs no alert on them: it renews its DEK at <code>max_uses</code> and <code>max_bytes</code>, see
 <a href="../dek-caching.html#volume-limit">Volume limit</a>.</p>
 <p>A Prometheus exporter adds the unit to the name and replaces the dots with underscores:

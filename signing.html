@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b839047b.js";
+            window.path_to_searchindex_js = "searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -275,11 +275,12 @@ assert_eq!(verifier.verify(&amp;forged, &amp;signature).unwrap_err().code(), "SI
 with the signature, as <code>to_payload</code> returned them, rather than rebuilding them from fields: another
 serialiser may order the members or format numbers differently.</p>
 <p>The signing providers are separate from the encryption providers, each in the feature of its KMS and
-named by a key reference that names one key version, never “the latest”: <code>GcpKmsSigningProvider</code>,
+named by a key reference that names one key version: <code>GcpKmsSigningProvider</code>,
 <code>AwsKmsSigningProvider</code>, <code>AzureKmsSigningProvider</code>, <code>HcVaultTransitSigningProvider</code> and
-<code>LocalSigningProvider</code>, in every build. The algorithms and the key reference of each are in the
-Signing section of its page, see <a href="./providers.html">KMS providers</a>. Be aware the private key of a
-<code>LocalSigningProvider</code> is in process memory, with no IAM, no audit log and no HSM.</p>
+<code>LocalSigningProvider</code>, in every build. A key reference never means “the latest” version. The
+algorithms and the key reference of each are in the Signing section of its page, see
+<a href="./providers.html">KMS providers</a>. Be aware the private key of a <code>LocalSigningProvider</code> is in process
+memory, with no IAM, no audit log and no HSM.</p>
 <p>Full example available <a href="https://github.com/abdolence/kms-aead-rs/blob/master/examples/signing.rs">here</a>.</p>
 <h2 id="attached-and-detached"><a class="header" href="#attached-and-detached">Attached and detached</a></h2>
 <p><code>Signer::sign</code> returns a detached <code>Signature&lt;T&gt;</code>, a small value to store beside the bytes, and
@@ -522,7 +523,7 @@ verifies MACs with a key the caller holds.</p>
 </thead>
 <tbody>
 <tr><td>Purpose</td><td>find rows by a field’s value without decrypting it</td><td>prove that bytes were not changed since a key holder computed the tag</td></tr>
-<tr><td>Output</td><td>the first <code>bits</code> bits of HMAC-SHA256, truncated on purpose so that values collide</td><td>the full tag, 32 or 64 bytes, never truncated</td></tr>
+<tr><td>Output</td><td>the first <code>bits</code> bits of HMAC-SHA256, truncated on purpose so that values collide</td><td>the full, untruncated tag of 32 or 64 bytes</td></tr>
 <tr><td>Type</td><td><code>Beacon&lt;T&gt;</code>, <code>T: Plaintext</code></td><td><code>Mac&lt;T&gt;</code> and <code>WithMac&lt;T&gt;</code>, <code>T: Signable</code></td></tr>
 <tr><td>Equality</td><td>equal beacons mean likely equal values, by design</td><td>equal tags mean an equal payload under the key, which <code>verify</code> says</td></tr>
 </tbody>
@@ -548,8 +549,8 @@ record means: <code>VerifyIfSigned(keys)</code>, the default, reads it, and <cod
 <code>RECORD_UNSIGNED</code>. A signature that does not verify fails with <code>RECORD_SIGNATURE_INVALID</code> under
 both.</li>
 </ul>
-<p>The verifying keys come from the application’s configuration, a JWK Set or the public key of the
-KMS key, never from the store or the record:</p>
+<p>The verifying keys are never taken from the store or the record. They come from the application’s
+configuration, a JWK Set or the public key of the KMS key:</p>
 <pre><code class="language-rust">use kms_aead::backends::Ring;
 use kms_aead::providers::{LocalKekId, LocalKmsProvider, LocalSigningKeyName, LocalSigningProvider};
 use kms_aead::signing::{Signer, SigningAlgorithm, VerifyingKeySet};
@@ -591,9 +592,9 @@ The signed bytes are in <a href="./formats/signatures-and-macs.html#the-signed-k
 closes and stopping signing are in <a href="./production/signed-records.html">Protect the keyring record</a>.</p>
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <ul>
-<li>whoever may sign records may write any record. A signature proves the record was written by a
-signer, not that it is the latest: a store writer can restore an older signed record, which
-running processes refuse when it moves a version backwards;</li>
+<li>whoever may sign records may write any record. A signature proves that a signer wrote the record.
+It does not prove that the record is the latest: a store writer can restore an older signed record,
+which running processes refuse when it moves a version backwards;</li>
 <li>a signature is valid for as long as its key is in the verifier’s set. There is no expiry and no
 revocation list, so put a timestamp or a recipient in the payload: nothing outside the payload
 type and the payload is authenticated;</li>

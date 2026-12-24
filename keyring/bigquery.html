@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -363,11 +363,11 @@ it;</li>
 first argument of <code>KEYS.KEYSET_CHAIN</code>, as a <code>STRING</code> query parameter;</li>
 <li><code>key_ids()</code>: the key ids of the versions inside, in ascending order.</li>
 </ul>
-<p>The export selects its versions from the record in the store, read at the time of the call, not
-from the record the process has cached. A version another process flagged compromised is
-therefore left out of a <code>Readable</code> keyset, even before this process’s cached record refreshes. The
-read is checked as a revalidation is: a stored record that moves a version backwards fails the
-export with <code>RecordRegressed</code>, and a missing one with <code>RecordMissing</code>.</p>
+<p>The export selects its versions from the record in the store, read at the time of the call. A
+version another process flagged compromised is therefore left out of a <code>Readable</code> keyset, even
+before this process’s cached record refreshes. The read is checked as a revalidation is: a stored
+record that moves a version backwards fails the export with <code>RecordRegressed</code>, and a missing one
+with <code>RecordMissing</code>.</p>
 <p>A keyset is a copy of the record at the time of the export. A <code>Readable</code> keyset exported while a
 version is pending already holds it, so the order of a rotation is: <code>rotate</code>, export the
 <code>Readable</code> keysets again, wait, <code>promote</code>. BigQuery then reads values encrypted under the new

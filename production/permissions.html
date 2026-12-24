@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -206,7 +206,7 @@ its row only:</p>
 </table>
 </div>
 <p>Sweeps run on the application’s side: re-encrypting a value encrypts it under a DEK the record
-already holds, and never asks the KMS to encrypt a DEK. Every call that encrypts a DEK, writes
+already holds. That step never asks the KMS to encrypt a DEK. Every call that encrypts a DEK, writes
 or deletes the record is a <code>KeyringAdmin</code> call. The exact roles per KMS are in
 <a href="#kms-rights">KMS rights</a>, and the permissions per store in
 <a href="#store-rights">Store rights</a>.</p>
@@ -255,7 +255,7 @@ key of the record signer, from its configuration and never from the store, see
 <code>mark_compromised</code>, <code>retire</code>, <code>reinstate</code>, <code>destroy</code> and <code>dangerously_destroy_all_versions</code>),
 <code>dangerously_shred</code>, <code>reencrypt_deks</code> and the keyset exports <code>export_bigquery_keyset</code> and
 <code>export_tink_keyset</code>, see <a href="../keyring/lifecycle.html">Key versions and lifecycle</a>;</li>
-<li>runs in a job or in infrastructure automation, never in a request handler. It is the only
+<li>runs in a job or in infrastructure automation and never in a request handler. It is the only
 principal with write access to the keyring store, and the only one with KMS encrypt and decrypt on
 the KEK. Under an asymmetric KEK no principal has the encrypt right, and only the administration
 has both decrypt and the read of the public key;</li>

@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -187,7 +187,8 @@ The step-by-step procedures are in <a href="../production/rotation.html">Rotate 
 <li>the keyring id, the scope it encrypts for: 1 to 128 ASCII alphanumerics, <code>-</code>, <code>_</code> and <code>.</code>,
 except <code>.</code> and <code>..</code> and ids that start and end with <code>__</code>. Such an id is valid as a Firestore
 document id, a PostgreSQL key, a part of a GCS object name or an S3 object key, and a BigQuery
-string without escaping. It is an identifier, not a secret, and appears in spans and errors;</li>
+string without escaping. It is an identifier and is not treated as a secret: it appears in spans
+and errors;</li>
 <li>the KEK of the provider the keyring was created with;</li>
 <li>the algorithms new versions use, one per purpose;</li>
 <li>the re-encryption epoch. Every write that makes a version active moves it on by one, and the
@@ -225,8 +226,8 @@ names a reserved key id fails with <code>ReservedKeyId</code> before any store c
                 └───────────────────────────────destroy────────────────────────────────┘
 </code></pre>
 <ul>
-<li><code>Pending</code>: staged by a rotation. Decrypts, and never encrypts until it is promoted. At most one
-per purpose;</li>
+<li><code>Pending</code>: staged by a rotation. Decrypts, but encrypts nothing until it is promoted. At most
+one per purpose;</li>
 <li><code>Active</code>: encrypts new values and decrypts. At most one per purpose;</li>
 <li><code>DecryptOnly</code>: decrypts only. Every version a promotion replaced;</li>
 <li><code>Retired</code>: refused on read with <code>KeyVersionRetired</code>. The encrypted DEK stays in the record, so
@@ -235,8 +236,8 @@ per purpose;</li>
 <code>KeyVersionDestroyed</code>.</li>
 </ul>
 <p>A promotion moves the previous active version to <code>DecryptOnly</code>, and so does <code>mark_compromised</code> on an
-active version. Any state right of <code>Active</code> may also be compromised. The flag is set by
-<code>mark_compromised</code>, with a time and an optional note, and never clears. <code>Pending</code> and <code>Active</code> are
+active version. Any state right of <code>Active</code> may also be compromised. <code>mark_compromised</code> sets the
+flag, with a time and an optional note, and the flag never clears. <code>Pending</code> and <code>Active</code> are
 never compromised: a compromised active version moves to <code>DecryptOnly</code> in the same write that flags
 it.</p>
 <p><code>KeyringRegistry::create</code> starts each purpose with an active version. Every later version starts
@@ -360,8 +361,8 @@ registry.shutdown(None).await;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <h2 id="compromised-versions"><a class="header" href="#compromised-versions">Compromised versions</a></h2>
-<p><code>mark_compromised</code> on the active version replaces it with a version that is active at once, not
-pending. Encrypting under a compromised key has to stop at each process’s next refresh, and a wait
+<p><code>mark_compromised</code> on the active version replaces it with a version that is active at once.
+Encrypting under a compromised key has to stop at each process’s next refresh, and a wait
 before the replacement takes over would leave the leaked key encrypting new values for that long.
 The cost is the one staged rotation avoids: a process that has not seen the replacement yet reloads
 its record once, rate-limited, when it meets a value under it. A pending version of the purpose

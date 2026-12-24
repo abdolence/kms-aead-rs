@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -317,9 +317,9 @@ let jwk = signer.verifying_key().encode(PublicKeyFormat::Jwk)?;
 <p>The provider loads the AWS configuration and takes the region as <code>AwsKmsProvider</code> does, and
 <code>AwsKmsSigningProvider::with_client</code> takes a client the application built itself. Creating the
 provider sends no request; <code>Signer::new</code> sends the first one.</p>
-<p>An asymmetric key has no versions, and a rotation is a new key. Configure the key id or the key
-ARN, never an alias: an alias that moves to another key would sign with a key that the key id of
-the signature does not name. An alias name, <code>alias/…</code>, or an alias ARN fails at creation with
+<p>An asymmetric key has no versions, and a rotation is a new key. Configure the key id or the key ARN.
+Never configure an alias: an alias that moves to another key would sign with a key that the key id
+of the signature does not name. An alias name, <code>alias/…</code>, or an alias ARN fails at creation with
 <code>AWS_SIGNING_KEY_ALIAS</code>, a <code>SystemError</code>.</p>
 <ul>
 <li><code>sign</code> sends <code>Sign</code> with <code>MessageType</code> <code>RAW</code> and <code>ED25519_SHA_512</code> for Ed25519, and with <code>DIGEST</code>

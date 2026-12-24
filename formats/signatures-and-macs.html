@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -200,15 +200,15 @@ only: a value whose id is changed verifies under no key;</li>
 <li>the signature is the raw signature of the key’s algorithm: 64 bytes for Ed25519 (RFC 8032) and
 <code>r || s</code> with each scalar left-padded to 32 bytes for P-256. The algorithm is not in the value:
 the verifying key fixes it;</li>
-<li>the tag is the full HMAC output, never truncated: 32 bytes under HMAC-SHA256, 64 under
+<li>the tag is the full HMAC output: 32 bytes under HMAC-SHA256, 64 under
 HMAC-SHA512. The key version’s algorithm fixes the length;</li>
 <li><code>w</code> is the signature or tag length of an attached value, 1 to 65,535, so a reader finds the payload at offset <code>7 + w</code>
 without knowing the key.</li>
 </ul>
 <p><code>TryFrom&lt;Vec&lt;u8&gt;&gt;</code> checks a value against its layout and fails with <code>INVALID_SIGNATURE_FORMAT</code> or
 <code>INVALID_MAC_FORMAT</code>.</p>
-<p>Every signature and every MAC is computed over the pre-image, never over the payload itself. It is
-the Pre-Authentication Encoding (PAE) of
+<p>Every signature and every MAC is computed over the pre-image. None is computed over the payload
+itself. The pre-image is the Pre-Authentication Encoding (PAE) of
 <a href="https://github.com/secure-systems-lab/dsse/blob/master/protocol.md">DSSE</a>, the Dead Simple Signing
 Envelope, with the SHA-256 of the payload as its body:</p>
 <pre><code class="language-text">pre-image = "DSSEv1" SP DEC(len(type)) SP type SP "32" SP SHA-256(payload)

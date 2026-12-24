@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -429,10 +429,9 @@ a second key id, both kept for reads, and a re-index of the values or beacons un
 see <a href="../one-fixed-key.html">One fixed key</a> and
 <a href="../beacons.html#rotating-a-beacon-key">Rotating a beacon key</a>.</li>
 </ul>
-<p>A DEK that leaked keeps decrypting every value encrypted under it, whatever the KEK, so it is
-retired by the steps of
-<a href="./runbook.html#a-dek-of-envelope-values-leaked">A DEK of envelope values leaked</a>, not by a routine
-rotation.</p>
+<p>A DEK that leaked keeps decrypting every value encrypted under it, whatever the KEK, so a routine
+rotation does not retire it. The steps of
+<a href="./runbook.html#a-dek-of-envelope-values-leaked">A DEK of envelope values leaked</a> do.</p>
 <h3 id="the-kek"><a class="header" href="#the-kek">The KEK</a></h3>
 <p>The KEK rotates in the KMS. Before the old version is disabled, the DEKs stored in the values and
 apart from them are encrypted again under its new version with <code>reencrypt_encrypted_dek</code>, once per

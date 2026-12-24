@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b839047b.js";
+            window.path_to_searchindex_js = "searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -1568,7 +1568,7 @@ async fn export_orders(
 <p>The route is <code>get(export_orders)</code>, with the envelope in an <code>Arc</code> as the router’s state.
 <code>EncryptingStream</code> takes its source as a <code>Stream</code> of <code>Result&lt;Bytes, _&gt;</code> whose error converts into
 a boxed error, and <code>Body::from_stream</code> takes the encrypted chunks the same way, so no error is
-mapped by hand. An error in the items ends the body with an error, never with a clean end.</p>
+mapped by hand. An error in the items ends the body with an error.</p>
 <h2 id="the-client"><a class="header" href="#the-client">The client</a></h2>
 <p>reqwest-streams decodes a <code>reqwest::Response</code>, so the decrypted bytes are wrapped in one. The
 decoder reads the body only, in the format the client asks for. The source of <code>decrypting_stream</code> is
@@ -1976,8 +1976,8 @@ not JSON: base64-like text
 <ul>
 <li>Log the category from <code>error.classify()</code>, and not the message of <code>serde_json::Error</code>, which for a
 value of the wrong type can quote the input;</li>
-<li>revealed values go to the log whenever the JSON fails to parse. Reveal codes and identifiers, never
-personal data;</li>
+<li>revealed values go to the log whenever the JSON fails to parse. Reveal codes and identifiers. Never
+reveal personal data;</li>
 <li><code>SIZES</code> has a cost: a length gives away a hidden boolean, since <code>true</code> and <code>false</code> differ in
 length, and it narrows a short string down. Leave it off for any payload where that matters;</li>
 <li>an outline is bounded in length and depth, see the limits in
@@ -2015,7 +2015,7 @@ its row only:</p>
 </table>
 </div>
 <p>Sweeps run on the application’s side: re-encrypting a value encrypts it under a DEK the record
-already holds, and never asks the KMS to encrypt a DEK. Every call that encrypts a DEK, writes
+already holds. That step never asks the KMS to encrypt a DEK. Every call that encrypts a DEK, writes
 or deletes the record is a <code>KeyringAdmin</code> call. The exact roles per KMS are in
 <a href="#kms-rights">KMS rights</a>, and the permissions per store in
 <a href="#store-rights">Store rights</a>.</p>
@@ -2064,7 +2064,7 @@ key of the record signer, from its configuration and never from the store, see
 <code>mark_compromised</code>, <code>retire</code>, <code>reinstate</code>, <code>destroy</code> and <code>dangerously_destroy_all_versions</code>),
 <code>dangerously_shred</code>, <code>reencrypt_deks</code> and the keyset exports <code>export_bigquery_keyset</code> and
 <code>export_tink_keyset</code>, see <a href="#key-versions-and-lifecycle">Key versions and lifecycle</a>;</li>
-<li>runs in a job or in infrastructure automation, never in a request handler. It is the only
+<li>runs in a job or in infrastructure automation and never in a request handler. It is the only
 principal with write access to the keyring store, and the only one with KMS encrypt and decrypt on
 the KEK. Under an asymmetric KEK no principal has the encrypt right, and only the administration
 has both decrypt and the read of the public key;</li>
@@ -2565,10 +2565,9 @@ a second key id, both kept for reads, and a re-index of the values or beacons un
 see <a href="#one-fixed-key">One fixed key</a> and
 <a href="#rotating-a-beacon-key">Rotating a beacon key</a>.</li>
 </ul>
-<p>A DEK that leaked keeps decrypting every value encrypted under it, whatever the KEK, so it is
-retired by the steps of
-<a href="#a-dek-of-envelope-values-leaked">A DEK of envelope values leaked</a>, not by a routine
-rotation.</p>
+<p>A DEK that leaked keeps decrypting every value encrypted under it, whatever the KEK, so a routine
+rotation does not retire it. The steps of
+<a href="#a-dek-of-envelope-values-leaked">A DEK of envelope values leaked</a> do.</p>
 <h3 id="the-kek"><a class="header" href="#the-kek">The KEK</a></h3>
 <p>The KEK rotates in the KMS. Before the old version is disabled, the DEKs stored in the values and
 apart from them are encrypted again under its new version with <code>reencrypt_encrypted_dek</code>, once per
@@ -2795,9 +2794,9 @@ application. A sweep over the quota fails with the KMS’s error, such as <code>
 and so do the application’s own calls meanwhile.</p>
 <h2 id="the-check"><a class="header" href="#the-check">The check</a></h2>
 <p>Once the old version is disabled, the KMS refuses every DEK still under it, so the check decrypts
-each distinct encrypted DEK through the provider, never through the DEK cache, which would serve a
-missed DEK from memory. It needs no AAD and decrypts no value, and it runs online, under every
-provider. Any error counts as a missed DEK:</p>
+each distinct encrypted DEK through the provider. The check bypasses the DEK cache, which would
+serve a missed DEK from memory. It needs no AAD and decrypts no value, and it runs online, under
+every provider. Any error counts as a missed DEK:</p>
 <pre><code class="language-rust">use std::collections::HashSet;
 
 use kms_aead::backends::AeadBackend;
@@ -2906,12 +2905,13 @@ version as the current one.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="sweeps"><a class="header" href="#sweeps">Sweeps</a></h1>
 <p>A sweep re-encrypts stored values under the active versions: after a rotation, to retire the old
-version, after a compromise, and to migrate envelope values. It is a job the application runs, a
-CLI or a Kubernetes Job, never a task inside the library: only the application knows its tables,
-its queries and its write rules. The job runs on a schedule, and again until its <code>SweepReport</code>
-shows nothing scanned. A run that stops part-way or fails on some records needs no checkpoint: the
-next run’s marker query returns exactly the records it did not write. Retiring the old version is
-a separate step of the administrative job, see <a href="#retiring-the-old-version">Retiring the old version</a>.</p>
+version, after a compromise, and to migrate envelope values. It is a job the application runs, a CLI
+or a Kubernetes Job. The library runs no sweep task of its own, since only the application knows its
+tables, its queries and its write rules. The job runs on a schedule, and again until its
+<code>SweepReport</code> shows nothing scanned. A run that stops part-way or fails on some records needs no
+checkpoint: the next run’s marker query returns exactly the records it did not write. Retiring the
+old version is a separate step of the administrative job, see
+<a href="#retiring-the-old-version">Retiring the old version</a>.</p>
 <p>The mechanism is the same for every store. Each store has a page with its schema, its queries and
 an example, see <a href="#sweeps-by-store">Sweeps by store</a>. The rotation procedure that calls a sweep is
 <a href="#rotate-keys-and-re-encrypt-values">Rotate keys and re-encrypt values</a>.</p>
@@ -3288,7 +3288,7 @@ that changed in between is <code>Skipped</code>. The application’s own write r
 the active versions anyway;</li>
 <li><code>concurrency</code> bounds the batches in flight, and with them the load on both the store and the
 KMS. The DEK cache keeps each version’s key, so a sweep makes one KMS decrypt per key version
-and cache TTL, never one per record. The keys of a compromised version are the exception: they are decrypted
+and cache TTL. The keys of a compromised version are the exception: they are decrypted
 for every value and never cached;</li>
 <li>each write stores the marker of the encryptor that re-encrypted the record, so the record lies in
 the range of every version it is under;</li>
@@ -4147,7 +4147,7 @@ where
 flight, which BigQuery’s limit on concurrent DML per table sets low. The five properties hold per
 batch: a row that a concurrent writer changed fails the <code>ON</code> condition and stays in the query for
 the next run;</li>
-<li>a <code>MERGE</code> returns a count, not the rows it changed, so a batch with one such row counts all its
+<li>a <code>MERGE</code> returns only the number of rows it changed, so a batch with one such row counts all its
 rows as <code>Skipped</code>, the ones it wrote included. Its re-encryptions from a compromised version then
 drop out of <code>SweepReport::reencrypted_from_compromised</code>, although they went through the trust
 decision in <a href="#the-trust-of-re-encrypted-values">The trust of re-encrypted values</a>, so
@@ -4501,8 +4501,8 @@ outcome. An envelope value names no key version, so its outcome has <code>from_c
 keyring’s KEK. <code>decrypt_envelope_for_migration</code> reads Tink’s KMS envelope, the layout <code>KmsAeadEnvelope</code> writes.
 Values in a legacy layout, which kms-aead 0.29 and earlier wrote, fail with <code>LEGACY_FORMAT</code>: they
 are rewritten in place first with kms-aead 0.33, see
-<a href="#upgrading-stored-values">Upgrading stored values</a>. The layout of a value is always
-the marker’s, never inferred from its bytes.</p>
+<a href="#upgrading-stored-values">Upgrading stored values</a>. The layout of a value
+is always the marker’s. It is never inferred from the value’s bytes.</p>
 <p><code>decrypt_envelope_for_migration</code> decrypts whatever encrypted DEK an envelope value carries, under the
 keyring’s KEK. It knows no key version, and so no compromised flag and no destroyed state: keep its
 branch in the read path for the migration only.</p>
@@ -5156,8 +5156,8 @@ version;</li>
 their values, such as those of the <code>*_with_encrypted_dek</code> calls, of beacons and of deterministic
 fields, and for a DEK that many values share.</li>
 </ul>
-<p>Each call makes two KMS calls, a decryption and an encryption, and never goes through the DEK
-cache. A value or a DEK in a legacy layout fails with <code>LEGACY_FORMAT</code>, see
+<p>Each call makes two KMS calls, a decryption and an encryption, and both bypass the DEK cache.
+A value or a DEK in a legacy layout fails with <code>LEGACY_FORMAT</code>, see
 <a href="#values-written-by-029-and-earlier">Values written by 0.29 and earlier</a>.</p>
 <p>The order of a rotation, the sweep, the checks around the disable of the old version and the
 rollback are in <a href="#re-encrypt-deks-after-a-kek-rotation">Re-encrypt DEKs after a KEK rotation</a>.</p>
@@ -5736,8 +5736,9 @@ per chunk, and only once the chunk is authentic. It reads its source to the end,
 end of the value.</li>
 </ul>
 <p>Both yield <code>KmsAeadResult&lt;Bytes&gt;</code>. A value that is cut, modified or extended ends in an error item,
-<code>STREAM_LENGTH</code> or <code>DECRYPT</code>, never in a clean end. The error is the last item. An error of the
-source is <code>STREAM_IO</code>. A source that is not <code>Unpin</code> goes through <code>Box::pin</code>.</p>
+<code>STREAM_LENGTH</code> or <code>DECRYPT</code>, and the error is the last item. The stream of such a value never ends
+cleanly. An error of the source is <code>STREAM_IO</code>. A source that is not <code>Unpin</code> goes through
+<code>Box::pin</code>.</p>
 <p>The encryptor and the decryptor come from the cipher: <code>AeadCipher::stream_encryptor</code> and
 <code>stream_decryptor</code> make the prefixed form, <code>stream_encryptor_bare</code> and <code>stream_decryptor_bare</code> the
 bare one. A decryptor is made from the header and the DEK.</p>
@@ -5929,10 +5930,10 @@ version for a write and under the version the header names for a read. The keyri
 lifecycle states and its <code>compromised_reads</code> policy as <code>decrypt</code> does. A <code>FieldAad</code> that carries an
 <code>Interop</code> is refused, since neither Tink nor BigQuery reads a streamed value.</p>
 <p>The lifecycle states and the policy apply when the decryptor is made. A decryptor holds the key
-derived for its value, never the DEK, and keeps decrypting after the version is retired, destroyed
-or flagged compromised, and after a shred of the keyring, until it is dropped. Make it per request,
-as above, so that a shred takes effect for the next request. A request that serves only the whole
-value, with no ranges, calls <code>decrypting_stream</code> or <code>decrypting_reader</code>, which make their own
+derived for its value and never holds the DEK. It keeps decrypting after the version is retired,
+destroyed or flagged compromised, and after a shred of the keyring, until it is dropped. Make it per
+request, as above, so that a shred takes effect for the next request. A request that serves only the
+whole value, with no ranges, calls <code>decrypting_stream</code> or <code>decrypting_reader</code>, which make their own
 decryptor.</p>
 <pre><code class="language-rust"><span class="boring">use kms_aead::backends::Ring;
 </span><span class="boring">use kms_aead::providers::{LocalKekId, LocalKmsProvider};
@@ -6203,11 +6204,12 @@ assert_eq!(verifier.verify(&amp;forged, &amp;signature).unwrap_err().code(), "SI
 with the signature, as <code>to_payload</code> returned them, rather than rebuilding them from fields: another
 serialiser may order the members or format numbers differently.</p>
 <p>The signing providers are separate from the encryption providers, each in the feature of its KMS and
-named by a key reference that names one key version, never “the latest”: <code>GcpKmsSigningProvider</code>,
+named by a key reference that names one key version: <code>GcpKmsSigningProvider</code>,
 <code>AwsKmsSigningProvider</code>, <code>AzureKmsSigningProvider</code>, <code>HcVaultTransitSigningProvider</code> and
-<code>LocalSigningProvider</code>, in every build. The algorithms and the key reference of each are in the
-Signing section of its page, see <a href="#kms-providers-1">KMS providers</a>. Be aware the private key of a
-<code>LocalSigningProvider</code> is in process memory, with no IAM, no audit log and no HSM.</p>
+<code>LocalSigningProvider</code>, in every build. A key reference never means “the latest” version. The
+algorithms and the key reference of each are in the Signing section of its page, see
+<a href="#kms-providers-1">KMS providers</a>. Be aware the private key of a <code>LocalSigningProvider</code> is in process
+memory, with no IAM, no audit log and no HSM.</p>
 <p>Full example available <a href="https://github.com/abdolence/kms-aead-rs/blob/master/examples/signing.rs">here</a>.</p>
 <h2 id="attached-and-detached"><a class="header" href="#attached-and-detached">Attached and detached</a></h2>
 <p><code>Signer::sign</code> returns a detached <code>Signature&lt;T&gt;</code>, a small value to store beside the bytes, and
@@ -6450,7 +6452,7 @@ verifies MACs with a key the caller holds.</p>
 </thead>
 <tbody>
 <tr><td>Purpose</td><td>find rows by a field’s value without decrypting it</td><td>prove that bytes were not changed since a key holder computed the tag</td></tr>
-<tr><td>Output</td><td>the first <code>bits</code> bits of HMAC-SHA256, truncated on purpose so that values collide</td><td>the full tag, 32 or 64 bytes, never truncated</td></tr>
+<tr><td>Output</td><td>the first <code>bits</code> bits of HMAC-SHA256, truncated on purpose so that values collide</td><td>the full, untruncated tag of 32 or 64 bytes</td></tr>
 <tr><td>Type</td><td><code>Beacon&lt;T&gt;</code>, <code>T: Plaintext</code></td><td><code>Mac&lt;T&gt;</code> and <code>WithMac&lt;T&gt;</code>, <code>T: Signable</code></td></tr>
 <tr><td>Equality</td><td>equal beacons mean likely equal values, by design</td><td>equal tags mean an equal payload under the key, which <code>verify</code> says</td></tr>
 </tbody>
@@ -6476,8 +6478,8 @@ record means: <code>VerifyIfSigned(keys)</code>, the default, reads it, and <cod
 <code>RECORD_UNSIGNED</code>. A signature that does not verify fails with <code>RECORD_SIGNATURE_INVALID</code> under
 both.</li>
 </ul>
-<p>The verifying keys come from the application’s configuration, a JWK Set or the public key of the
-KMS key, never from the store or the record:</p>
+<p>The verifying keys are never taken from the store or the record. They come from the application’s
+configuration, a JWK Set or the public key of the KMS key:</p>
 <pre><code class="language-rust">use kms_aead::backends::Ring;
 use kms_aead::providers::{LocalKekId, LocalKmsProvider, LocalSigningKeyName, LocalSigningProvider};
 use kms_aead::signing::{Signer, SigningAlgorithm, VerifyingKeySet};
@@ -6519,9 +6521,9 @@ The signed bytes are in <a href="#the-signed-keyring-record">The signed keyring 
 closes and stopping signing are in <a href="#protect-the-keyring-record">Protect the keyring record</a>.</p>
 <h2 id="limits-2"><a class="header" href="#limits-2">Limits</a></h2>
 <ul>
-<li>whoever may sign records may write any record. A signature proves the record was written by a
-signer, not that it is the latest: a store writer can restore an older signed record, which
-running processes refuse when it moves a version backwards;</li>
+<li>whoever may sign records may write any record. A signature proves that a signer wrote the record.
+It does not prove that the record is the latest: a store writer can restore an older signed record,
+which running processes refuse when it moves a version backwards;</li>
 <li>a signature is valid for as long as its key is in the verifier’s set. There is no expiry and no
 revocation list, so put a timestamp or a recipient in the payload: nothing outside the payload
 type and the payload is authenticated;</li>
@@ -6617,7 +6619,7 @@ generator, the kind of source that keys and nonces need.</p>
 backend’s CSPRNG, see <a href="#formats-of-encrypted">Values and DEKs</a>. The two RSA rows
 are the RSA-OAEP (RSA encryption with OAEP padding) of <a href="#asymmetric-keks-6">Asymmetric KEKs</a>: the
 encryption of a DEK with the public key, and the private half of a <code>LocalAsymmetricKmsProvider</code>. A backend that does not
-implement the algorithm fails at construction, never later, with
+implement the algorithm fails at construction with
 <code>KmsAeadError::UnsupportedAlgorithm</code> and the code <code>UNSUPPORTED_ALGORITHM</code>:</p>
 <pre><code class="language-rust">use kms_aead::backends::Ring;
 use kms_aead::{errors::KmsAeadError, AeadAlgorithm, AeadCipher};
@@ -6869,8 +6871,8 @@ and <code>generate_key_material</code> as <code>async fn</code>, whose futures m
 key across every KMS instance it may address. A wrapper returns the inner provider’s <code>kek()</code>;</li>
 <li>names that KEK to the KMS on every decryption;</li>
 <li>adds to the encrypted DEK that <code>encrypt_data_encryption_key</code> returns, with <code>with_kek_version</code>,
-the KEK version the KMS’s response names, never the one it expects, and none when the response
-names none;</li>
+the KEK version the KMS’s response names, and none when the response names none. It never fills
+in the version it expects;</li>
 <li>returns <code>true</code> from <code>encrypts_with_public_key()</code> when it encrypts DEKs with the public half of a
 key pair, so that a keyring refuses the BigQuery and Tink exports its KEK cannot serve. The method
 has a default of <code>false</code>;</li>
@@ -7205,9 +7207,9 @@ let jwk = signer.verifying_key().encode(PublicKeyFormat::Jwk)?;
 <p>The provider loads the AWS configuration and takes the region as <code>AwsKmsProvider</code> does, and
 <code>AwsKmsSigningProvider::with_client</code> takes a client the application built itself. Creating the
 provider sends no request; <code>Signer::new</code> sends the first one.</p>
-<p>An asymmetric key has no versions, and a rotation is a new key. Configure the key id or the key
-ARN, never an alias: an alias that moves to another key would sign with a key that the key id of
-the signature does not name. An alias name, <code>alias/…</code>, or an alias ARN fails at creation with
+<p>An asymmetric key has no versions, and a rotation is a new key. Configure the key id or the key ARN.
+Never configure an alias: an alias that moves to another key would sign with a key that the key id
+of the signature does not name. An alias name, <code>alias/…</code>, or an alias ARN fails at creation with
 <code>AWS_SIGNING_KEY_ALIAS</code>, a <code>SystemError</code>.</p>
 <ul>
 <li><code>sign</code> sends <code>Sign</code> with <code>MessageType</code> <code>RAW</code> and <code>ED25519_SHA_512</code> for Ed25519, and with <code>DIGEST</code>
@@ -7624,9 +7626,9 @@ the backend it is built with. It is for:</p>
 <li>development and tests without a cloud KMS;</li>
 <li>single-host installs where the operator protects the KEK.</li>
 </ul>
-<p>kms-aead builds one only when the application calls one of its constructors; no provider falls
-back to it. Each constructor logs one <code>INFO</code> event naming the KEK id, its versions and where
-each version came from (<code>ephemeral</code>, <code>file</code>, <code>env</code> or <code>secret</code>), never the key.</p>
+<p>kms-aead builds one only when the application calls one of its constructors; no provider falls back
+to it. Each constructor logs one <code>INFO</code> event naming the KEK id, its versions and where each version
+came from (<code>ephemeral</code>, <code>file</code>, <code>env</code> or <code>secret</code>). The key itself is never logged.</p>
 <p>To compare the local providers, signing and asymmetric ones included, with the cloud KMS providers,
 read <a href="#kms-providers">Choose a provider and a backend</a>. To run an
 application and its tests without a cloud account, read <a href="#develop-and-test-without-a-cloud">Develop and test without a
@@ -7682,8 +7684,9 @@ let kek = LocalKek::from_secret(
 <span class="boring">let _ = kek;
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p>Errors name the file or the variable, never its content. For the format an older release assumed
-in each loader, see <a href="#loading-a-local-kek">Loading a local KEK</a>.</p>
+<p>Errors name the file or the variable. They never include its content. For the format an older
+release assumed in each loader, see
+<a href="#loading-a-local-kek">Loading a local KEK</a>.</p>
 <h3 id="tests-and-development"><a class="header" href="#tests-and-development">Tests and development</a></h3>
 <p>An ephemeral provider has one random version-1 KEK that lives as long as the provider, so the
 DEKs it encrypts cannot be decrypted once the process exits. It suits tests:</p>
@@ -7819,7 +7822,7 @@ let provider = LocalAsymmetricKmsProvider::&lt;AwsLc&gt;::new(
 // The public half of the encrypting version, for the producers
 let public_key = provider.public_key(None)?;</code></pre>
 <ul>
-<li>the KEK id names one KEK, symmetric or asymmetric, never both, and the version list, the
+<li>the KEK id names one KEK, either symmetric or asymmetric, and the version list, the
 encrypting version and the rotation work as for the symmetric KEK;</li>
 <li>an encrypted DEK is the <code>0x02</code> layout with the KEK id and the decimal version. A decryption fails
 with <code>ASYMMETRIC_ENCRYPTED_DEK_FORMAT</code>, <code>LOCAL_KEK_ID_MISMATCH</code>, <code>LOCAL_KEK_UNKNOWN_VERSION</code> or
@@ -8228,7 +8231,8 @@ The step-by-step procedures are in <a href="#rotate-keys-and-re-encrypt-values">
 <li>the keyring id, the scope it encrypts for: 1 to 128 ASCII alphanumerics, <code>-</code>, <code>_</code> and <code>.</code>,
 except <code>.</code> and <code>..</code> and ids that start and end with <code>__</code>. Such an id is valid as a Firestore
 document id, a PostgreSQL key, a part of a GCS object name or an S3 object key, and a BigQuery
-string without escaping. It is an identifier, not a secret, and appears in spans and errors;</li>
+string without escaping. It is an identifier and is not treated as a secret: it appears in spans
+and errors;</li>
 <li>the KEK of the provider the keyring was created with;</li>
 <li>the algorithms new versions use, one per purpose;</li>
 <li>the re-encryption epoch. Every write that makes a version active moves it on by one, and the
@@ -8266,8 +8270,8 @@ names a reserved key id fails with <code>ReservedKeyId</code> before any store c
                 └───────────────────────────────destroy────────────────────────────────┘
 </code></pre>
 <ul>
-<li><code>Pending</code>: staged by a rotation. Decrypts, and never encrypts until it is promoted. At most one
-per purpose;</li>
+<li><code>Pending</code>: staged by a rotation. Decrypts, but encrypts nothing until it is promoted. At most
+one per purpose;</li>
 <li><code>Active</code>: encrypts new values and decrypts. At most one per purpose;</li>
 <li><code>DecryptOnly</code>: decrypts only. Every version a promotion replaced;</li>
 <li><code>Retired</code>: refused on read with <code>KeyVersionRetired</code>. The encrypted DEK stays in the record, so
@@ -8276,8 +8280,8 @@ per purpose;</li>
 <code>KeyVersionDestroyed</code>.</li>
 </ul>
 <p>A promotion moves the previous active version to <code>DecryptOnly</code>, and so does <code>mark_compromised</code> on an
-active version. Any state right of <code>Active</code> may also be compromised. The flag is set by
-<code>mark_compromised</code>, with a time and an optional note, and never clears. <code>Pending</code> and <code>Active</code> are
+active version. Any state right of <code>Active</code> may also be compromised. <code>mark_compromised</code> sets the
+flag, with a time and an optional note, and the flag never clears. <code>Pending</code> and <code>Active</code> are
 never compromised: a compromised active version moves to <code>DecryptOnly</code> in the same write that flags
 it.</p>
 <p><code>KeyringRegistry::create</code> starts each purpose with an active version. Every later version starts
@@ -8401,8 +8405,8 @@ registry.shutdown(None).await;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <h2 id="compromised-versions"><a class="header" href="#compromised-versions">Compromised versions</a></h2>
-<p><code>mark_compromised</code> on the active version replaces it with a version that is active at once, not
-pending. Encrypting under a compromised key has to stop at each process’s next refresh, and a wait
+<p><code>mark_compromised</code> on the active version replaces it with a version that is active at once.
+Encrypting under a compromised key has to stop at each process’s next refresh, and a wait
 before the replacement takes over would leave the leaked key encrypting new values for that long.
 The cost is the one staged rotation avoids: a process that has not seen the replacement yet reloads
 its record once, rate-limited, when it meets a value under it. A pending version of the purpose
@@ -8953,9 +8957,9 @@ shred logs nothing and sets no field;</li>
 <code>KeyVersionDestroyed</code>, and <code>reload</code> with <code>RecordMissing</code>.</li>
 </ul>
 <p>The registry’s next <code>open</code> of the id reads the store again. It fails with <code>RecordMissing</code>, or takes
-a record created since. Handles opened before stay on the destroyed record and never read the store
-again, not even for an administrative call: <code>dangerously_shred()</code> repeated on one returns <code>Ok</code>, and
-every other call <code>RecordMissing</code>.</p>
+a record created since. Handles opened before stay on the destroyed record, and no call on them
+reads the store again, an administrative one included: <code>dangerously_shred()</code> repeated on one returns
+<code>Ok</code>, and every other call <code>RecordMissing</code>.</p>
 <p>The process sees the deletion as late as any other change, see
 <a href="#how-late-a-change-is-seen">how late a change is seen</a>: within <code>reload_min_interval</code> of the
 signal with push, and without push at the next call once the cached record is older than
@@ -8965,7 +8969,7 @@ signal with push, and without push at the next call once the cached record is ol
 the next record under the id must be signed if the deleted one was, and must not revive a version
 the deleted record holds destroyed. A keyring created again has other versions and opens; a copy
 of the record from before the deletion fails with <code>RecordRegressed</code>, so a record restored after an
-accidental deletion is taken by a new process, not by the one that took the deletion. See
+accidental deletion is taken by a new process. The process that took the deletion refuses it. See
 <a href="#signing-the-keyring-record">Signing the keyring record</a>. The deletion is what
 <code>KeyringAdmin::dangerously_shred()</code> ends with, see
 <a href="#shredding-a-tenant-with-dangerously_shred">Shredding a tenant with <code>dangerously_shred()</code></a>, and a deletion by anyone else
@@ -8975,8 +8979,8 @@ has the same effect on the process.</p>
 retired, destroyed or newly compromised, and the old bytes of a re-encrypted one.
 <code>mark_compromised</code> evicts the key from its own process before it returns. A record gone from the
 store evicts every key of the keyring, and no key of another keyring.</p>
-<p>A stream decryptor holds the key derived for its value, never the DEK, until it is dropped. Taking
-a record that destroys its version, or flags it compromised, does not stop it, see
+<p>A stream decryptor never holds the DEK. It holds the key derived for its value until it is
+dropped. Taking a record that destroys its version, or flags it compromised, does not stop it, see
 <a href="#limits-1">Streaming encryption</a>.</p>
 <p>The DEK cache drops expired keys only when it is called. A process that can sit idle while it holds
 keys calls <code>keyring.dek_cache().purge_expired()</code> on a timer of its own, so the cache’s TTL bounds
@@ -9142,8 +9146,8 @@ that holds <code>/</code> is encoded by the application first, with percent-enco
 the AAD of one row. <code>from_static</code> checks a kind or field name at compile time when it
 initialises a constant.</p>
 <p>So a value decrypts only in its own row and field. A value copied into another row fails with
-<code>KeyringError::KmsAead</code> with code <code>DECRYPT</code>. And since the AAD names the logical place, not the
-physical one, a value moves between tables and data stores without being encrypted again.</p>
+<code>KeyringError::KmsAead</code> with code <code>DECRYPT</code>. And since the AAD names the logical place of a
+value, the value moves between tables and data stores without being encrypted again.</p>
 <p>An <code>EntityId</code> can be personal data, so no span, event or error of the crate carries it.</p>
 <p>Deterministic fields have an AAD without the entity id, see
 <a href="#aad-2">Deterministic fields</a>, and beacons a context without it, see
@@ -9165,7 +9169,7 @@ separate type, with no entity id and no constructor from arbitrary bytes, see
 <code>&lt;kind&gt;/&lt;id&gt;/&lt;field&gt;</code> is this crate’s convention, which <code>CONCAT('user/', u.id, '/email')</code>
 rebuilds; BigQuery itself prescribes no format;</li>
 <li>Tink: Tink takes any AAD bytes. The requirements of a Tink field are on the algorithm and the
-KEK, not on the AAD;</li>
+KEK;</li>
 <li>the interop requirement: a <code>FieldAad</code> carries the <code>Interop</code> of its <code>FieldSpec</code>, so encrypting
 checks the field’s requirements whichever way the AAD was built. Free bytes would name no field
 and skip that check.</li>
@@ -9847,11 +9851,11 @@ it;</li>
 first argument of <code>KEYS.KEYSET_CHAIN</code>, as a <code>STRING</code> query parameter;</li>
 <li><code>key_ids()</code>: the key ids of the versions inside, in ascending order.</li>
 </ul>
-<p>The export selects its versions from the record in the store, read at the time of the call, not
-from the record the process has cached. A version another process flagged compromised is
-therefore left out of a <code>Readable</code> keyset, even before this process’s cached record refreshes. The
-read is checked as a revalidation is: a stored record that moves a version backwards fails the
-export with <code>RecordRegressed</code>, and a missing one with <code>RecordMissing</code>.</p>
+<p>The export selects its versions from the record in the store, read at the time of the call. A
+version another process flagged compromised is therefore left out of a <code>Readable</code> keyset, even
+before this process’s cached record refreshes. The read is checked as a revalidation is: a stored
+record that moves a version backwards fails the export with <code>RecordRegressed</code>, and a missing one
+with <code>RecordMissing</code>.</p>
 <p>A keyset is a copy of the record at the time of the export. A <code>Readable</code> keyset exported while a
 version is pending already holds it, so the order of a rotation is: <code>rotate</code>, export the
 <code>Readable</code> keysets again, wait, <code>promote</code>. BigQuery then reads values encrypted under the new
@@ -10273,9 +10277,9 @@ encrypted the DEK where the KMS needs one to decrypt:</p>
 </div>
 <p>The Azure layout is the library’s own: Key Vault decrypts only with the key version that encrypted,
 and no Tink client exists for Azure. For the same reason, the Key Vault encrypted DEK is the KMS
-ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it, not of the
-serialised DEK. AES key wrap, <code>A128KW</code> to <code>A256KW</code>, takes only multiples of 8 bytes, which no
-serialised DEK is. The local
+ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it. Key Vault does not
+encrypt the serialised DEK: AES key wrap, <code>A128KW</code> to <code>A256KW</code>, takes only multiples of 8 bytes,
+which no serialised DEK is. The local
 KMS encrypts the DEK with AES-256-GCM under the KEK version, with its header up to the version as
 the AAD, so neither the id nor the version can be changed without the decryption failing.</p>
 <p>The <code>0x02</code> layout is the same for every KMS: a producer holding the public half of an RSA key
@@ -10512,15 +10516,15 @@ only: a value whose id is changed verifies under no key;</li>
 <li>the signature is the raw signature of the key’s algorithm: 64 bytes for Ed25519 (RFC 8032) and
 <code>r || s</code> with each scalar left-padded to 32 bytes for P-256. The algorithm is not in the value:
 the verifying key fixes it;</li>
-<li>the tag is the full HMAC output, never truncated: 32 bytes under HMAC-SHA256, 64 under
+<li>the tag is the full HMAC output: 32 bytes under HMAC-SHA256, 64 under
 HMAC-SHA512. The key version’s algorithm fixes the length;</li>
 <li><code>w</code> is the signature or tag length of an attached value, 1 to 65,535, so a reader finds the payload at offset <code>7 + w</code>
 without knowing the key.</li>
 </ul>
 <p><code>TryFrom&lt;Vec&lt;u8&gt;&gt;</code> checks a value against its layout and fails with <code>INVALID_SIGNATURE_FORMAT</code> or
 <code>INVALID_MAC_FORMAT</code>.</p>
-<p>Every signature and every MAC is computed over the pre-image, never over the payload itself. It is
-the Pre-Authentication Encoding (PAE) of
+<p>Every signature and every MAC is computed over the pre-image. None is computed over the payload
+itself. The pre-image is the Pre-Authentication Encoding (PAE) of
 <a href="https://github.com/secure-systems-lab/dsse/blob/master/protocol.md">DSSE</a>, the Dead Simple Signing
 Envelope, with the SHA-256 of the payload as its body:</p>
 <pre><code class="language-text">pre-image = "DSSEv1" SP DEC(len(type)) SP type SP "32" SP SHA-256(payload)
@@ -11329,7 +11333,7 @@ tracing_subscriber::registry()
 <p>Be aware the library spans are <code>DEBUG</code>, so the filter has to enable that level for <code>kms_aead</code>.</p>
 <h2 id="fields"><a class="header" href="#fields">Fields</a></h2>
 <p>Every field name has the <code>/kms_aead/</code> prefix, such as <code>/kms_aead/mode</code>. A value nobody reported is
-left unrecorded, never recorded as <code>0</code> or an empty string.</p>
+left unrecorded. It never appears as <code>0</code> or an empty string.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -11631,12 +11635,13 @@ absent where it is unknown: on a re-encryption, in which the algorithm plays no 
 which runs under every version, and on a keyring call that fails before it finds its version. A keyring’s
 deterministic call has <code>kms_aead.backend</code> <code>rustcrypto</code>, since AES-SIV runs on RustCrypto
 whatever the keyring’s backend;</li>
-<li>a keyring call is recorded once, with <code>kms_aead.mode</code> <code>keyring</code>: it runs kms-aead’s ciphers, never
-its envelope, see the table of values above. <code>encrypt</code> is an encryptor’s <code>encrypt</code> and <code>encrypt_deterministic</code>, <code>decrypt</code> is
-<code>decrypt</code>, <code>decrypt_with_trust</code> and their deterministic pair, <code>reencrypt</code> is <code>reencrypt</code> and
-<code>reencrypt_deterministic</code>, which also record the <code>decrypt</code> and <code>encrypt</code> they make, <code>beacon</code> is an
-encryptor’s <code>beacon</code>, and <code>probe</code> is <code>beacon_probes</code> and <code>deterministic_probes</code>.
-<code>decrypt_envelope_for_migration</code> is a <code>decrypt</code> with no <code>kms_aead.purpose</code>. <code>kms_aead.key_id</code> is
+<li>a keyring call is recorded once, with <code>kms_aead.mode</code> <code>keyring</code>: it runs kms-aead’s ciphers
+without going through its envelope, see the table of values above. <code>encrypt</code> is an encryptor’s
+<code>encrypt</code> and <code>encrypt_deterministic</code>, <code>decrypt</code> is <code>decrypt</code>, <code>decrypt_with_trust</code> and their
+deterministic pair, <code>reencrypt</code> is <code>reencrypt</code> and <code>reencrypt_deterministic</code>, which also record
+the <code>decrypt</code> and <code>encrypt</code> they make, <code>beacon</code> is an encryptor’s <code>beacon</code>, and <code>probe</code> is
+<code>beacon_probes</code> and <code>deterministic_probes</code>. <code>decrypt_envelope_for_migration</code> is a <code>decrypt</code> with
+no <code>kms_aead.purpose</code>. <code>kms_aead.key_id</code> is
 the version’s key id, as a number;</li>
 <li>probes and beacons record no value. A probe is never stored, and a beacon is an HMAC-SHA256
 output: HMAC takes no nonce, and its bound as a PRF is far beyond the values one key can encrypt.
@@ -11659,7 +11664,7 @@ signature, by code in <code>error.type</code>: <code>RECORD_UNSIGNED</code>, <co
 <code>RECORD_SIGNATURE_REMOVED</code>. It is the metric of the <code>ERROR</code> event for a record refused by record verification, see
 <a href="#keyring-events">Keyring events</a>.</li>
 </ul>
-<p>No attribute names a DEK, so the envelope’s values are recorded per algorithm, not per key. A
+<p>No attribute names a DEK, so the envelope’s values are recorded per algorithm. A
 store-less envelope needs no alert on them: it renews its DEK at <code>max_uses</code> and <code>max_bytes</code>, see
 <a href="#volume-limit">Volume limit</a>.</p>
 <p>A Prometheus exporter adds the unit to the name and replaces the dots with underscores:
@@ -11841,8 +11846,9 @@ version or restore a destroyed one for the processes that start after the write.
 processes refuse such a record and log an <code>ERROR</code>. A process that took the record’s deletion does
 too, since it keeps the deleted record as the baseline. With signed records, a process under
 <code>Required</code> refuses such a record, a new process included; under <code>VerifyIfSigned</code> a running process
-refuses it and a new process has no baseline. A signature proves the record was written by a
-signer, not that it is the latest: a store writer can restore an older signed record;</li>
+refuses it and a new process has no baseline. A signature proves that a signer wrote the record.
+It does not prove that the record is the latest: a store writer can restore an older signed
+record;</li>
 <li><strong>an asymmetric KEK encrypts for anyone holding its public key</strong>, an RSA key on Azure Key Vault
 included: whoever holds it encrypts a DEK of their own into the record. A signed record under
 <code>RecordSignaturePolicy::Required</code> is the control, see
@@ -11855,7 +11861,7 @@ record holds encrypted DEKs the KMS still decrypts, and a keyset exported before
 the version’s key under the same KEK, see
 <a href="#what-survives-a-shred">What survives a shred</a>;</li>
 <li><strong><code>dangerously_shred()</code> reaches the store’s API only.</strong> It deletes the record with the earlier
-versions the store keeps, and never calls the KMS. A copy the store keeps beyond its API, such as
+versions the store keeps. It never calls the KMS. A copy the store keeps beyond its API, such as
 a backup, and every BigQuery and Tink keyset exported from the keyring, still decrypts while a KEK
 version that encrypted its DEKs exists. Delete the copies, or rotate the KEK, re-encrypt every
 other keyring under it and destroy the previous KEK versions. See
@@ -12221,7 +12227,7 @@ gone, replaced by inherent methods;</li>
 <li><a href="#your-own-provider-2">the provider trait</a> is renamed and loses <code>#[async_trait]</code>;</li>
 <li><a href="#errors-5">the errors</a> gain variants, change codes and lose the <code>From</code> conversions of SDK errors;</li>
 <li><a href="#aws-kms-decryption-names-the-key">AWS KMS decryption</a> names the configured key;</li>
-<li><a href="#default-algorithm">the default algorithm</a> is AES-256-GCM, not ChaCha20-Poly1305;</li>
+<li><a href="#default-algorithm">the default algorithm</a> changes from ChaCha20-Poly1305 to AES-256-GCM;</li>
 <li><a href="#old-values">values written by 0.29 and earlier</a> read only with <code>legacy-formats</code>, up to 0.33.</li>
 </ul>
 <p>0.30 also adds features that 0.29 had no counterpart for, so nothing below maps to them:</p>
@@ -12264,7 +12270,7 @@ backend</a>.</p>
 </thead>
 <tbody>
 <tr><td><code>KmsAeadRingEnvelopeEncryption&lt;P&gt;</code></td><td><code>KmsAeadEnvelope&lt;P, Ring&gt;</code>, with the backend as a type parameter</td></tr>
-<tr><td><code>KmsAeadRingEnvelopeEncryption::new(provider).await?</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::new(provider)?</code>, not <code>async</code>, on AES-256-GCM rather than ChaCha20-Poly1305, see <a href="#default-algorithm">Default algorithm</a></td></tr>
+<tr><td><code>KmsAeadRingEnvelopeEncryption::new(provider).await?</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::new(provider)?</code>, which is not <code>async</code> and uses AES-256-GCM rather than ChaCha20-Poly1305, see <a href="#default-algorithm">Default algorithm</a></td></tr>
 <tr><td><code>KmsAeadRingEnvelopeEncryption::with_algorithm(provider, &amp;ring::aead::AES_256_GCM)</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::with_options(provider, KmsAeadEnvelopeOptions::new().with_algorithm(AeadAlgorithm::Aes256Gcm))</code></td></tr>
 <tr><td><code>with_options</code>, <code>with_algorithm_options</code></td><td><code>KmsAeadEnvelope::&lt;P, Ring&gt;::with_options(provider, options)</code></td></tr>
 <tr><td><code>KmsAeadRingEnvelopeEncryptionOptions</code></td><td><code>KmsAeadEnvelopeOptions</code></td></tr>

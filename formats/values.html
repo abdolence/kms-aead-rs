@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b839047b.js";
+            window.path_to_searchindex_js = "../searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -289,9 +289,9 @@ encrypted the DEK where the KMS needs one to decrypt:</p>
 </div>
 <p>The Azure layout is the library’s own: Key Vault decrypts only with the key version that encrypted,
 and no Tink client exists for Azure. For the same reason, the Key Vault encrypted DEK is the KMS
-ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it, not of the
-serialised DEK. AES key wrap, <code>A128KW</code> to <code>A256KW</code>, takes only multiples of 8 bytes, which no
-serialised DEK is. The local
+ciphertext of the raw DEK of 16, 32 or 64 bytes, as the legacy layouts have it. Key Vault does not
+encrypt the serialised DEK: AES key wrap, <code>A128KW</code> to <code>A256KW</code>, takes only multiples of 8 bytes,
+which no serialised DEK is. The local
 KMS encrypts the DEK with AES-256-GCM under the KEK version, with its header up to the version as
 the AAD, so neither the id nor the version can be changed without the decryption failing.</p>
 <p>The <code>0x02</code> layout is the same for every KMS: a producer holding the public half of an RSA key

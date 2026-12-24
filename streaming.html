@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b839047b.js";
+            window.path_to_searchindex_js = "searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -217,8 +217,9 @@ per chunk, and only once the chunk is authentic. It reads its source to the end,
 end of the value.</li>
 </ul>
 <p>Both yield <code>KmsAeadResult&lt;Bytes&gt;</code>. A value that is cut, modified or extended ends in an error item,
-<code>STREAM_LENGTH</code> or <code>DECRYPT</code>, never in a clean end. The error is the last item. An error of the
-source is <code>STREAM_IO</code>. A source that is not <code>Unpin</code> goes through <code>Box::pin</code>.</p>
+<code>STREAM_LENGTH</code> or <code>DECRYPT</code>, and the error is the last item. The stream of such a value never ends
+cleanly. An error of the source is <code>STREAM_IO</code>. A source that is not <code>Unpin</code> goes through
+<code>Box::pin</code>.</p>
 <p>The encryptor and the decryptor come from the cipher: <code>AeadCipher::stream_encryptor</code> and
 <code>stream_decryptor</code> make the prefixed form, <code>stream_encryptor_bare</code> and <code>stream_decryptor_bare</code> the
 bare one. A decryptor is made from the header and the DEK.</p>
@@ -410,10 +411,10 @@ version for a write and under the version the header names for a read. The keyri
 lifecycle states and its <code>compromised_reads</code> policy as <code>decrypt</code> does. A <code>FieldAad</code> that carries an
 <code>Interop</code> is refused, since neither Tink nor BigQuery reads a streamed value.</p>
 <p>The lifecycle states and the policy apply when the decryptor is made. A decryptor holds the key
-derived for its value, never the DEK, and keeps decrypting after the version is retired, destroyed
-or flagged compromised, and after a shred of the keyring, until it is dropped. Make it per request,
-as above, so that a shred takes effect for the next request. A request that serves only the whole
-value, with no ranges, calls <code>decrypting_stream</code> or <code>decrypting_reader</code>, which make their own
+derived for its value and never holds the DEK. It keeps decrypting after the version is retired,
+destroyed or flagged compromised, and after a shred of the keyring, until it is dropped. Make it per
+request, as above, so that a shred takes effect for the next request. A request that serves only the
+whole value, with no ranges, calls <code>decrypting_stream</code> or <code>decrypting_reader</code>, which make their own
 decryptor.</p>
 <pre><code class="language-rust"><span class="boring">use kms_aead::backends::Ring;
 </span><span class="boring">use kms_aead::providers::{LocalKekId, LocalKmsProvider};

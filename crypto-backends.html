@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b839047b.js";
+            window.path_to_searchindex_js = "searchindex-873d9978.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -259,7 +259,7 @@ generator, the kind of source that keys and nonces need.</p>
 backend’s CSPRNG, see <a href="./formats/values.html#formats-of-encrypted">Values and DEKs</a>. The two RSA rows
 are the RSA-OAEP (RSA encryption with OAEP padding) of <a href="./asymmetric-kek.html">Asymmetric KEKs</a>: the
 encryption of a DEK with the public key, and the private half of a <code>LocalAsymmetricKmsProvider</code>. A backend that does not
-implement the algorithm fails at construction, never later, with
+implement the algorithm fails at construction with
 <code>KmsAeadError::UnsupportedAlgorithm</code> and the code <code>UNSUPPORTED_ALGORITHM</code>:</p>
 <pre><code class="language-rust">use kms_aead::backends::Ring;
 use kms_aead::{errors::KmsAeadError, AeadAlgorithm, AeadCipher};
