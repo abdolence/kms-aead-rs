@@ -9,13 +9,13 @@ on:
     - cron: '5 4 * * 6'
 jobs:
   # The provider rows: two Vault Transit rows that between them build each TLS root store, and one
-  # row per TLS stack the Azure provider builds with. gcloud-sdk's TLS features select reqwest's
-  # TLS stack too: `gcp-kms-encryption` turns on native-tls and `gcloud-sdk/tls-webpki-roots` turns
-  # on rustls with aws-lc-rs, so each Azure row picks the GCP features that leave the Azure choice
-  # in effect. The provider builds already compile aws-lc-rs for TLS, so they run on the aws-lc
-  # backend and must not pull in ring; the WebPKI Vault row is the exception its name states, and
-  # the Azure no-provider row runs on rustcrypto, so that a provider build without ring or aws-lc
-  # as its AEAD backend is covered. aws-sdk-kms still brings aws-lc-rs into that row.
+  # row per TLS stack the Azure provider builds with. gcloud-sdk and the Azure provider share one
+  # reqwest: `gcp-kms-encryption` and `gcloud-sdk/tls-webpki-roots` turn on rustls with aws-lc-rs,
+  # so the Azure no-provider row builds without GCP, and in the native-tls row the HTTPS requests of
+  # gcloud-sdk use native-tls too. The provider builds already compile aws-lc-rs for TLS, so they
+  # run on the aws-lc backend and must not pull in ring; the WebPKI Vault row is the exception its
+  # name states, and the Azure no-provider row runs on rustcrypto, so that a provider build without
+  # ring or aws-lc as its AEAD backend is covered. aws-sdk-kms still brings aws-lc-rs into that row.
   #
   # The backend rows build ring and rustcrypto alone, and aws-lc alone in the FIPS row, so that
   # one backend never hides a missing feature gate in another. The rustcrypto and FIPS rows build
@@ -237,7 +237,6 @@ jobs:
       - run: cargo clippy -p kms-aead-keyring --all-targets --features "$FEATURES,ci-firestore-live" -- -Dwarnings
       - run: cargo test -p kms-aead-keyring --features "$FEATURES" -- --include-ignored
       - run: cargo run -p kms-aead-keyring --example sweep_firestore --features "$FEATURES" -- 50
-      # The WebPKI build of the store, for an application without native TLS.
       - name: Keep native TLS out of firestore-tls-webpki
         run: |
           if cargo tree -p kms-aead-keyring -e normal --features ring,admin,firestore-tls-webpki --prefix none -f '{p}' | grep -E '^(native-tls|openssl|openssl-sys) v'; then

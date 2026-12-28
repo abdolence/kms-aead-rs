@@ -35,11 +35,12 @@ The crate has no default features.
 
 Notes on the rows:
 
-- `gcp-kms-encryption` also turns on native-tls in reqwest, so in the same build the Azure provider
-  uses native-tls whatever its TLS feature;
+- `azure-kms-encryption-native-tls` turns on native-tls in reqwest, so in the same build the HTTPS
+  requests of gcloud-sdk use native-tls too, while its gRPC connections stay on rustls;
 - `gcp-kms-encryption-base`: the application enables a root store and a crypto provider with its
   own `gcloud-sdk` features, such as `tls-roots` or `tls-webpki-roots`, and the crate does not build
-  without one;
+  without a root store. With `tls-roots` and without `auth-default-crypto` the application installs a
+  process-default rustls `CryptoProvider` before creating the provider;
 - `azure-kms-encryption-tls-no-provider`: the application must install a process-default rustls
   `CryptoProvider` before creating the provider, otherwise rustls panics;
 - `stream` adds `StreamEncryptor` and `StreamDecryptor`, the tokio adapters `EncryptingWriter` and
@@ -93,12 +94,12 @@ The crate has no default features.
 | `admin` | `KeyringAdmin`, the registry's `create`, `open_or_create` and `admin`, and the types of the administrative calls, see [Permissions: applications and administration](./production/permissions.md) |
 | `deterministic` | deterministic key versions and every call on them, see the notes below and [Deterministic fields](./keyring/deterministic.md) |
 | `firestore` | the Firestore keyring store, on firestore-rs without its default features: no TLS root store and no crypto provider. Enable one of the two below, or a root store feature of firestore-rs or gcloud-sdk, see [Keyring stores](./keyring/stores.md#firestore) |
-| `firestore-tls-roots` | `firestore` with the system's native roots, firestore-rs's `tls-roots`, which brings native-tls and so OpenSSL on Linux, and firestore-rs's `auth-default-crypto` |
-| `firestore-tls-webpki` | `firestore` on rustls, with the bundled WebPKI roots for the gRPC connection to Firestore and no native TLS, and firestore-rs's `auth-default-crypto` |
+| `firestore-tls-roots` | `firestore` on rustls, with the system's native roots, firestore-rs's `tls-roots`, and firestore-rs's `auth-default-crypto` |
+| `firestore-tls-webpki` | `firestore` on rustls, with the bundled WebPKI roots for the gRPC connection to Firestore, and firestore-rs's `auth-default-crypto` |
 | `postgres` | the PostgreSQL keyring store, and `Encrypted` and `EncryptionMarker` in tokio-postgres, as `BYTEA` |
 | `gcs` | the Cloud Storage keyring store, on gcloud-sdk without a TLS root store or crypto provider. Enable one of the two below, or a root store feature of gcloud-sdk, see [Keyring stores](./keyring/stores.md#cloud-storage) |
-| `gcs-tls-roots` | `gcs` with the system's native roots, gcloud-sdk's `tls-roots`, which brings native-tls and so OpenSSL on Linux, and gcloud-sdk's `auth-default-crypto` |
-| `gcs-tls-webpki` | `gcs` on rustls, with the bundled WebPKI roots for the gRPC connection to Cloud Storage and no native TLS, and gcloud-sdk's `auth-default-crypto` |
+| `gcs-tls-roots` | `gcs` on rustls, with the system's native roots, gcloud-sdk's `tls-roots`, and gcloud-sdk's `auth-default-crypto` |
+| `gcs-tls-webpki` | `gcs` on rustls, with the bundled WebPKI roots for the gRPC connection to Cloud Storage, and gcloud-sdk's `auth-default-crypto` |
 | `s3` | the S3 keyring store |
 | `sqlx` | `Encrypted` and `EncryptionMarker` in sqlx on PostgreSQL, as `BYTEA` |
 | `stream` | kms-aead's `stream`, `Encryptor::stream_encryptor`, `Keyring::stream_decryptor`, `decrypting_stream` and `decrypting_reader`, and the `stream` module re-exported. Needs a backend feature, see [Streaming encryption](./streaming.md) |

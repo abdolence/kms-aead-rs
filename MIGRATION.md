@@ -1,5 +1,27 @@
 # Migration guide
 
+## 0.36
+
+v0.36.0 moves to gcloud-sdk 0.35, firestore 0.72 and bigquery 0.11. `gcp-kms-encryption`,
+`firestore-tls-roots` and `gcs-tls-roots` use rustls instead of native-tls, so OpenSSL is in a build
+only with `azure-kms-encryption-native-tls`. The roots still come from the system. Nothing stored
+changes.
+
+In short:
+
+- `GcpKmsProvider::with_client`, `GcpKmsSigningProvider::with_client` and `GcsKeyringStore::new`
+  take a client of gcloud-sdk 0.35, and `FirestoreKeyringStore::new` takes the `FirestoreDb` of
+  firestore 0.72. An application that passes its own client moves its `gcloud-sdk` dependency to
+  `"0.35"` and its `firestore` dependency to `"0.72"`. bigquery 0.11 appears in no public signature.
+- `gcp-kms-encryption` no longer moves the Azure provider to native-tls, so Azure uses the TLS its own
+  feature selects. To keep native-tls, use `azure-kms-encryption-native-tls`.
+- With `gcp-kms-encryption-base`, `firestore` or `gcs`, and a `tls-roots` feature without
+  `auth-default-crypto`, the application installs a rustls `CryptoProvider` before creating the
+  provider or the store. The provider feature of `rustls` alone is not enough.
+
+The certificate changes are in the
+[migration guide of gcloud-sdk](https://github.com/abdolence/gcloud-sdk-rs/blob/v0.35.0/MIGRATING.md#from-034-to-035).
+
 ## 0.35
 
 The `hashicorp-vault-transit-kms-encryption-tls-ring` feature is removed, so that aws-lc-rs is the

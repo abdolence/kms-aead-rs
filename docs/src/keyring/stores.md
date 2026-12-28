@@ -40,10 +40,9 @@ The `firestore` feature is the store on firestore-rs without its default feature
 root store and no crypto provider, and needs a firestore-rs or gcloud-sdk root store feature from
 the application, or one of:
 
-- `firestore-tls-roots`: the system's native roots, firestore-rs's `tls-roots`, which brings
-  native-tls and so OpenSSL on Linux;
+- `firestore-tls-roots`: rustls, with the system's native roots, firestore-rs's `tls-roots`;
 - `firestore-tls-webpki`: rustls, with the bundled WebPKI roots for the gRPC connection to
-  Firestore, and no native TLS;
+  Firestore;
 
 each with firestore-rs's `auth-default-crypto`.
 
