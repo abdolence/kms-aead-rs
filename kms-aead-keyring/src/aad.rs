@@ -4,6 +4,7 @@
 
 use std::borrow::Cow;
 use std::fmt::{Debug, Display, Formatter};
+use std::str::FromStr;
 
 use kms_aead::formats::TinkKeyType;
 use kms_aead::{AeadAlgorithm, BeaconBits, DeterministicAlgorithm, KekRef, KmsProvider};
@@ -76,6 +77,17 @@ impl TryFrom<&str> for EntityKind {
     }
 }
 
+impl FromStr for EntityKind {
+    type Err = KeyringError;
+
+    /// # Errors
+    ///
+    /// As `TryFrom<String>`.
+    fn from_str(kind: &str) -> KeyringResult<Self> {
+        Self::try_from(kind)
+    }
+}
+
 impl Display for EntityKind {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
@@ -112,6 +124,17 @@ impl TryFrom<&str> for EntityId {
     /// As `TryFrom<String>`.
     fn try_from(id: &str) -> KeyringResult<Self> {
         Self::try_from(id.to_string())
+    }
+}
+
+impl FromStr for EntityId {
+    type Err = KeyringError;
+
+    /// # Errors
+    ///
+    /// As `TryFrom<String>`.
+    fn from_str(id: &str) -> KeyringResult<Self> {
+        Self::try_from(id)
     }
 }
 
@@ -161,6 +184,17 @@ impl TryFrom<&str> for FieldName {
     /// As `TryFrom<String>`.
     fn try_from(field: &str) -> KeyringResult<Self> {
         Self::try_from(field.to_string())
+    }
+}
+
+impl FromStr for FieldName {
+    type Err = KeyringError;
+
+    /// # Errors
+    ///
+    /// As `TryFrom<String>`.
+    fn from_str(field: &str) -> KeyringResult<Self> {
+        Self::try_from(field)
     }
 }
 

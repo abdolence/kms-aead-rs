@@ -114,6 +114,17 @@ impl TryFrom<&str> for KeyringId {
     }
 }
 
+impl FromStr for KeyringId {
+    type Err = KeyringError;
+
+    /// # Errors
+    ///
+    /// As `TryFrom<String>`.
+    fn from_str(id: &str) -> KeyringResult<Self> {
+        Self::try_from(id)
+    }
+}
+
 impl Display for KeyringId {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
