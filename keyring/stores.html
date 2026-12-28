@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-873d9978.js";
+            window.path_to_searchindex_js = "../searchindex-9e188468.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-add654e4.js"></script>
@@ -217,10 +217,9 @@ signals a watch on every write. A delete removes the entry.</p>
 root store and no crypto provider, and needs a firestore-rs or gcloud-sdk root store feature from
 the application, or one of:</p>
 <ul>
-<li><code>firestore-tls-roots</code>: the system’s native roots, firestore-rs’s <code>tls-roots</code>, which brings
-native-tls and so OpenSSL on Linux;</li>
+<li><code>firestore-tls-roots</code>: rustls, with the system’s native roots, firestore-rs’s <code>tls-roots</code>;</li>
 <li><code>firestore-tls-webpki</code>: rustls, with the bundled WebPKI roots for the gRPC connection to
-Firestore, and no native TLS;</li>
+Firestore;</li>
 </ul>
 <p>each with firestore-rs’s <code>auth-default-crypto</code>.</p>
 <p><code>FirestoreDb</code> is the <code>firestore</code> crate’s own client: the application builds it with the
