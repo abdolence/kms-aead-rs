@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9e188468.js";
+            window.path_to_searchindex_js = "searchindex-32c8a22f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-add654e4.js"></script>
@@ -308,7 +308,7 @@ Vault, a provider feature. To decide which provider and backend fit, read <a hre
 backend</a>.</p>
 <p>Cargo.toml:</p>
 <pre><code class="language-toml">[dependencies]
-kms-aead = { version = "0.35", features = ["gcp-kms-encryption", "aws-lc"] }
+kms-aead = { version = "0.36", features = ["gcp-kms-encryption", "aws-lc"] }
 </code></pre>
 <p>The crate has no default features. A build makes three choices, and they do not constrain each
 other:</p>
@@ -356,8 +356,8 @@ the code stays the same.</p>
 <a href="#kms-aead-keyring">Cargo features</a>.</p>
 <p>Cargo.toml:</p>
 <pre><code class="language-toml">[dependencies]
-kms-aead = { version = "0.35", features = ["gcp-kms-encryption", "ring"] }
-kms-aead-keyring = { version = "0.35", features = ["ring", "admin", "firestore-tls-roots"] }
+kms-aead = { version = "0.36", features = ["gcp-kms-encryption", "ring"] }
+kms-aead-keyring = { version = "0.36", features = ["ring", "admin", "firestore-tls-roots"] }
 secret-vault-value = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 </code></pre>
@@ -2037,10 +2037,10 @@ then trusted as the administration is, see
 <p>An application’s own tests that create keyrings in <code>MemoryKeyringStore</code> enable <code>admin</code> for the
 tests only:</p>
 <pre><code class="language-toml">[dependencies]
-kms-aead-keyring = { version = "0.35", features = ["ring", "firestore-tls-roots"] }
+kms-aead-keyring = { version = "0.36", features = ["ring", "firestore-tls-roots"] }
 
 [dev-dependencies]
-kms-aead-keyring = { version = "0.35", features = ["ring", "firestore-tls-roots", "admin"] }
+kms-aead-keyring = { version = "0.36", features = ["ring", "firestore-tls-roots", "admin"] }
 </code></pre>
 <h2 id="the-application"><a class="header" href="#the-application">The application</a></h2>
 <ul>
